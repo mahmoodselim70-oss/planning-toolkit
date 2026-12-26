@@ -47,6 +47,14 @@
     <p class="pagination"><button id="ganttPrev" class="secondary">Previous</button><span id="ganttPage"></span><button id="ganttNext" class="secondary">Next</button></p>
   </div>
   <div class="panel"><div class="tablehead"><h2>Logic-only critical path model</h2><button id="logicExport" class="secondary" disabled>Export CPM CSV</button></div><p id="logicNote" role="status"></p><div class="metrics" id="logicMetrics"></div><div class="tablewrap" id="logicTableWrap" hidden><table><thead><tr><th>Activity</th><th>Name</th><th>Duration (h)</th><th>Early start (h)</th><th>Early finish (h)</th><th>Late start (h)</th><th>Late finish (h)</th><th>Float (h)</th><th>Critical</th></tr></thead><tbody id="logicBody"></tbody></table></div></div>
+  <div class="panel" id="scenarioPanel" hidden>
+    <h2>Delay / recovery what-if</h2><p>Change the remaining duration of one incomplete activity and recalculate the same simplified network. Positive hours model delay; negative hours model recovery.</p>
+    <div class="performance-inputs"><label>Activity<select id="scenarioActivity"></select></label><label>Duration adjustment (hours)<input id="scenarioDelta" type="number" step="any" value="40"></label></div>
+    <div class="actions"><button id="scenarioRun">Calculate impact</button><button id="scenarioExport" class="secondary" disabled>Export scenario CSV</button></div>
+    <p id="scenarioStatus" role="status" aria-live="polite">Select an activity and an adjustment.</p><div id="scenarioMetrics" class="metrics"></div>
+    <div class="tablewrap" id="scenarioTableWrap" hidden><table><thead><tr><th>Activity</th><th>Name</th><th>Base duration (h)</th><th>Scenario duration (h)</th><th>Base early finish (h)</th><th>Scenario early finish (h)</th><th>Finish Δ (h)</th><th>Float Δ (h)</th><th>Critical after?</th></tr></thead><tbody id="scenarioBody"></tbody></table></div>
+    <p class="footnote">This prospective sensitivity screen does not establish responsibility, entitlement, critical delay under actual calendars, or a formal time-impact analysis.</p>
+  </div>
   <div class="panel" id="riskPanel" hidden>
     <h2>Monte Carlo duration risk</h2><p>Apply independent triangular duration multipliers to each remaining activity. Fixed lags and the simplified network stay unchanged.</p>
     <div class="performance-inputs risk-inputs">

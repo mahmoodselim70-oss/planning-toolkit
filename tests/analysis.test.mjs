@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parseXER} from '../src/core.mjs';
 import {demoXER,updatedDemoXER} from '../src/demo.mjs';
-import {parseScheduleDate,buildTimeline,prepareLogicNetwork,analyzeLogicCPM,simulateLogicRisk,buildResourceReport} from '../src/analysis.mjs';
+import {parseScheduleDate,buildTimeline,prepareLogicNetwork,analyzeLogicCPM,simulateLogicRisk,buildResourceReport,evaluateDurationScenario} from '../src/analysis.mjs';
 const synthetic=(durations,links)=>({hasRelationships:true,
   activities:durations.map((d,i)=>({task_id:String(i),task_code:'A'+i,task_name:'Activity '+i,remain_drtn_hr_cnt:String(d),status_code:'TK_NotStart',task_type:'TT_Task'})),
   relationships:links.map(([p,s,t,l])=>({pred_task_id:String(p),task_id:String(s),pred_type:t,lag_hr_cnt:String(l)}))});
@@ -85,4 +85,25 @@ test('resource report unknown values and role-only assignments are not invented'
 test('resource report does not match duplicate or absent resource codes',()=>{
   const a=parseXER(demoXER),b=parseXER(demoXER);b.resources[1].rsrc_short_name='EXC';
   const result=buildResourceReport(b,a);assert.equal(result.matched,0);assert.equal(result.rows[0].referenceActualQty,null);
+});
+test('critical activity delay moves network finish and changed successors',()=>{
+  const net=prepareLogicNetwork(synthetic([10,20,5],[[0,1,'FS',0],[1,2,'FS',0]]));
+  const r=evaluateDurationScenario(net,'A1',6);
+  assert.equal(r.originalDuration,20);assert.equal(r.revisedDuration,26);assert.equal(r.baseFinish,35);assert.equal(r.scenarioFinish,41);
+  assert.equal(r.finishImpact,6);assert.equal(r.rows.find(x=>x.code==='A2').finishChange,6);
+  assert.deepEqual(net.durations,[10,20,5]);assert.equal(analyzeLogicCPM(net).finish,35);
+});
+test('noncritical duration increase can be absorbed by float',()=>{
+  const net=prepareLogicNetwork(synthetic([20,10,5],[[0,2,'FS',0],[1,2,'FS',0]]));
+  const absorbed=evaluateDurationScenario(net,'A1',5);
+  assert.equal(absorbed.finishImpact,0);
+  const delayed=evaluateDurationScenario(net,'A1',15);
+  assert.equal(delayed.finishImpact,5);assert.equal(delayed.criticalEntered,1);assert.equal(delayed.criticalExited,1);
+});
+test('negative duration recovery can reduce finish but cannot make duration negative',()=>{
+  const net=prepareLogicNetwork(synthetic([10,20],[[0,1,'FS',0]]));
+  assert.equal(evaluateDurationScenario(net,'A1',-5).finishImpact,-5);
+  assert.throws(()=>evaluateDurationScenario(net,'A1',-21),/negative/);
+  assert.throws(()=>evaluateDurationScenario(net,'MISSING',1),/unique/);
+  net.nodes[0].completed=true;assert.throws(()=>evaluateDurationScenario(net,'A0',1),/incomplete/);
 });

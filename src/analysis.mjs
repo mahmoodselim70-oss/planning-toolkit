@@ -179,3 +179,27 @@ export function buildResourceReport(current,reference=null){
   });
   return {...a,rows,referenceAvailable:!!b?.available,matched:rows.filter(r=>r.matched).length};
 }
+
+/** Prospective single-activity duration scenario using the same simplified network. */
+export function evaluateDurationScenario(net,activityCode,deltaHours){
+  const indices=net.nodes.map((n,i)=>n.code===activityCode?i:-1).filter(i=>i>=0);
+  if(indices.length!==1)throw new Error('Select a unique activity code.');
+  const index=indices[0],activity=net.nodes[index],delta=Number(deltaHours);
+  if(!Number.isFinite(delta)||Math.abs(delta)>1e9)throw new Error('Enter a finite duration adjustment within ±1 billion hours.');
+  if(activity.completed||activity.milestone)throw new Error('Choose an incomplete, non-milestone activity.');
+  const revised=net.durations[index]+delta;
+  if(revised<0)throw new Error('Scenario duration cannot be negative.');
+  const base=analyzeLogicCPM(net);
+  const changed={...net,durations:net.durations.map((d,i)=>i===index?revised:d),nodes:net.nodes.map((n,i)=>i===index?{...n,duration:revised}:n)};
+  const scenario=analyzeLogicCPM(changed);
+  const rows=base.rows.map((r,i)=>{
+    const n=scenario.rows[i];
+    return {code:r.code,name:r.name,baseDuration:r.duration,scenarioDuration:n.duration,
+      baseEarlyStart:r.earlyStart,scenarioEarlyStart:n.earlyStart,startChange:n.earlyStart-r.earlyStart,
+      baseEarlyFinish:r.earlyFinish,scenarioEarlyFinish:n.earlyFinish,finishChange:n.earlyFinish-r.earlyFinish,
+      baseFloat:r.float,scenarioFloat:n.float,floatChange:n.float-r.float,baseCritical:r.critical,scenarioCritical:n.critical};
+  }).filter(r=>r.baseDuration!==r.scenarioDuration||Math.abs(r.startChange)>1e-7||Math.abs(r.finishChange)>1e-7||Math.abs(r.floatChange)>1e-7||r.baseCritical!==r.scenarioCritical);
+  return {activity:activityCode,originalDuration:net.durations[index],revisedDuration:revised,baseFinish:base.finish,scenarioFinish:scenario.finish,
+    finishImpact:scenario.finish-base.finish,affected:rows.length,criticalEntered:rows.filter(r=>!r.baseCritical&&r.scenarioCritical).length,
+    criticalExited:rows.filter(r=>r.baseCritical&&!r.scenarioCritical).length,rows};
+}

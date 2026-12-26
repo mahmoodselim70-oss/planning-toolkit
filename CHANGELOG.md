@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0
+- Add prospective single-activity delay/recovery duration scenarios, network finish impact, float changes and critical-membership changes.
+- Export scenario results without modifying input schedules.
+- Add regression and real-browser smoke checks for the scenario workflow.
+- Publish verified versioned standalone and source archives through GitHub Releases.
+
 ## 0.4.0
 - Add interactive Gantt timelines, reference/current date variance, simplified logic CPM and exports.
 - Add reproducible triangular Monte Carlo duration risk with percentiles, distribution and target probability.

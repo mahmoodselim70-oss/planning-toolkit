@@ -1,0 +1,43 @@
+name: Publish versioned release
+on:
+  push:
+    branches: [main]
+    paths:
+      - package.json
+      - .github/workflows/release.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: planning-toolkit-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - run: npm run build
+      - run: git diff --exit-code -- standalone.html
+      - run: npm run test:browser
+      - name: Publish verified version if not released
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          tag="v$version"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "$tag already published."
+            exit 0
+          fi
+          archive="Planning-Toolkit-Lite-$tag.zip"
+          git archive --format=zip --prefix=planning-toolkit-lite/ -o "$archive" HEAD
+          notes="$(mktemp)"
+          awk -v heading="## $version" '$0==heading{on=1;next} /^## /&&on{exit} on{print}' CHANGELOG.md > "$notes"
+          test -s "$notes"
+          gh release create "$tag" standalone.html "$archive" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Planning Toolkit Lite $tag" --notes-file "$notes"

@@ -9,6 +9,8 @@
 .metric strong{overflow-wrap:anywhere;font-size:clamp(20px,2.3vw,28px)}
 nav{flex-wrap:wrap;gap:4px 18px}.performance-inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0}.performance-inputs label{display:grid;gap:6px}textarea{display:block;width:100%;min-height:130px;resize:vertical;margin-top:6px;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:#203b49;padding:12px;border-radius:7px;border:1px solid #cbd7dd}textarea:focus-visible{outline:3px solid #69bbb5;outline-offset:2px}.report-heading{display:flex;justify-content:space-between;align-items:center;margin:20px 0 12px}.report-heading h2{margin:0}.report-heading span{font-size:13px;color:#536776}.chart-legend{display:flex;flex-wrap:wrap;gap:12px 20px;font-size:12px;color:#536776;margin-bottom:10px}.chart-legend span:before{content:'';display:inline-block;margin-right:6px;border-top:3px solid;vertical-align:middle;width:20px}.legend-pv:before{color:#3266a0}.legend-ev:before{color:#0b866c}.legend-ac:before{color:#b35e2b}.chart-panel canvas{display:block;width:100%;height:270px}.chart-panel{overflow:hidden}.evm-negative{color:#a62929!important}.evm-positive{color:#087c78!important}#evmStatus{font-size:13px}#evmBody td,#evmHead th{white-space:nowrap;text-align:right}#evmBody td:first-child,#evmHead th:first-child{text-align:left}
 .gantt-toggle{display:inline-flex;align-items:center;gap:8px;padding:6px}.gantt-toggle input{width:auto}.gantt-grid{min-width:720px}.gantt-axis-row,.gantt-row{display:grid;grid-template-columns:175px minmax(390px,1fr) 100px;gap:10px;align-items:center}.gantt-axis-row{font-size:12px;background:#eef3f5;padding:9px 7px;color:#435966}.gantt-axis-row #ganttAxis{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;font-size:10px;gap:4px}.gantt-row{padding:9px 7px;border-bottom:1px solid #e8edf0;font-size:12px;min-height:55px}.gantt-label strong{display:block;font-size:12px;color:#194e5b}.gantt-label span{display:block;overflow-wrap:anywhere;color:#536776}.gantt-track{position:relative;height:38px;background:repeating-linear-gradient(90deg,#edf2f5 0,#edf2f5 1px,transparent 1px,transparent 25%);border-bottom:1px solid #e8edf0}.gantt-bar{position:absolute;height:11px;border-radius:3px;min-width:2px;top:6px;background:#3266a0}.gantt-bar.current{top:22px;background:#0b866c}.gantt-bar.milestone{width:9px!important;height:9px;transform:translateX(-50%) rotate(45deg);border-radius:1px}.gantt-delta{text-align:right;font-variant-numeric:tabular-nums}.risk-inputs{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}#logicMetrics,#riskMetrics{margin-top:15px}#riskStatus,#logicNote{font-size:13px}.histogram{display:flex;align-items:flex-end;gap:3px;min-width:480px;height:180px;padding:4px 0 0}.hist-bin{flex:1;min-width:0;display:grid;grid-template-rows:150px auto;gap:3px}.hist-track{height:150px;display:flex;align-items:flex-end;justify-content:center;background:#f2f5f7;border-bottom:1px solid #cdd9dd}.hist-bar{width:75%;min-height:0;background:#0b866c;border-radius:3px 3px 0 0;position:relative}.hist-bar span{display:block;position:absolute;top:-17px;width:100%;font-size:10px;text-align:center;color:#395565}.hist-label{font-size:10px;color:#536776;text-align:center;font-variant-numeric:tabular-nums}.resource-unknown{color:#71818b}#resourceBody td:not(:first-child){white-space:nowrap}
+
+#scenarioMetrics{margin-top:15px}#scenarioStatus{font-size:13px}
 </style></head>
 <body>
 <header><div class="brand"><span class="mark" aria-hidden="true">▥</span><div>Planning Toolkit Lite<small>PROJECT CONTROLS</small></div></div><span class="local"><span class="dot"></span> Local processing</span></header>
@@ -53,6 +55,14 @@ nav{flex-wrap:wrap;gap:4px 18px}.performance-inputs{display:grid;grid-template-c
     <p class="pagination"><button id="ganttPrev" class="secondary">Previous</button><span id="ganttPage"></span><button id="ganttNext" class="secondary">Next</button></p>
   </div>
   <div class="panel"><div class="tablehead"><h2>Logic-only critical path model</h2><button id="logicExport" class="secondary" disabled>Export CPM CSV</button></div><p id="logicNote" role="status"></p><div class="metrics" id="logicMetrics"></div><div class="tablewrap" id="logicTableWrap" hidden><table><thead><tr><th>Activity</th><th>Name</th><th>Duration (h)</th><th>Early start (h)</th><th>Early finish (h)</th><th>Late start (h)</th><th>Late finish (h)</th><th>Float (h)</th><th>Critical</th></tr></thead><tbody id="logicBody"></tbody></table></div></div>
+  <div class="panel" id="scenarioPanel" hidden>
+    <h2>Delay / recovery what-if</h2><p>Change the remaining duration of one incomplete activity and recalculate the same simplified network. Positive hours model delay; negative hours model recovery.</p>
+    <div class="performance-inputs"><label>Activity<select id="scenarioActivity"></select></label><label>Duration adjustment (hours)<input id="scenarioDelta" type="number" step="any" value="40"></label></div>
+    <div class="actions"><button id="scenarioRun">Calculate impact</button><button id="scenarioExport" class="secondary" disabled>Export scenario CSV</button></div>
+    <p id="scenarioStatus" role="status" aria-live="polite">Select an activity and an adjustment.</p><div id="scenarioMetrics" class="metrics"></div>
+    <div class="tablewrap" id="scenarioTableWrap" hidden><table><thead><tr><th>Activity</th><th>Name</th><th>Base duration (h)</th><th>Scenario duration (h)</th><th>Base early finish (h)</th><th>Scenario early finish (h)</th><th>Finish Δ (h)</th><th>Float Δ (h)</th><th>Critical after?</th></tr></thead><tbody id="scenarioBody"></tbody></table></div>
+    <p class="footnote">This prospective sensitivity screen does not establish responsibility, entitlement, critical delay under actual calendars, or a formal time-impact analysis.</p>
+  </div>
   <div class="panel" id="riskPanel" hidden>
     <h2>Monte Carlo duration risk</h2><p>Apply independent triangular duration multipliers to each remaining activity. Fixed lags and the simplified network stay unchanged.</p>
     <div class="performance-inputs risk-inputs">
@@ -740,13 +750,37 @@ function buildResourceReport(current,reference=null){
   return {...a,rows,referenceAvailable:!!b?.available,matched:rows.filter(r=>r.matched).length};
 }
 
+/** Prospective single-activity duration scenario using the same simplified network. */
+function evaluateDurationScenario(net,activityCode,deltaHours){
+  const indices=net.nodes.map((n,i)=>n.code===activityCode?i:-1).filter(i=>i>=0);
+  if(indices.length!==1)throw new Error('Select a unique activity code.');
+  const index=indices[0],activity=net.nodes[index],delta=Number(deltaHours);
+  if(!Number.isFinite(delta)||Math.abs(delta)>1e9)throw new Error('Enter a finite duration adjustment within ±1 billion hours.');
+  if(activity.completed||activity.milestone)throw new Error('Choose an incomplete, non-milestone activity.');
+  const revised=net.durations[index]+delta;
+  if(revised<0)throw new Error('Scenario duration cannot be negative.');
+  const base=analyzeLogicCPM(net);
+  const changed={...net,durations:net.durations.map((d,i)=>i===index?revised:d),nodes:net.nodes.map((n,i)=>i===index?{...n,duration:revised}:n)};
+  const scenario=analyzeLogicCPM(changed);
+  const rows=base.rows.map((r,i)=>{
+    const n=scenario.rows[i];
+    return {code:r.code,name:r.name,baseDuration:r.duration,scenarioDuration:n.duration,
+      baseEarlyStart:r.earlyStart,scenarioEarlyStart:n.earlyStart,startChange:n.earlyStart-r.earlyStart,
+      baseEarlyFinish:r.earlyFinish,scenarioEarlyFinish:n.earlyFinish,finishChange:n.earlyFinish-r.earlyFinish,
+      baseFloat:r.float,scenarioFloat:n.float,floatChange:n.float-r.float,baseCritical:r.critical,scenarioCritical:n.critical};
+  }).filter(r=>r.baseDuration!==r.scenarioDuration||Math.abs(r.startChange)>1e-7||Math.abs(r.finishChange)>1e-7||Math.abs(r.floatChange)>1e-7||r.baseCritical!==r.scenarioCritical);
+  return {activity:activityCode,originalDuration:net.durations[index],revisedDuration:revised,baseFinish:base.finish,scenarioFinish:scenario.finish,
+    finishImpact:scenario.finish-base.finish,affected:rows.length,criticalEntered:rows.filter(r=>!r.baseCritical&&r.scenarioCritical).length,
+    criticalExited:rows.filter(r=>r.baseCritical&&!r.scenarioCritical).length,rows};
+}
+
 const advEl=id=>document.getElementById(id);
 const advNode=(tag,value,klass)=>{const e=document.createElement(tag);e.textContent=String(value??'');if(klass)e.className=klass;return e;};
 const advFormat=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
 const advDateTime=v=>v===null||v===undefined?'':new Date(v).toISOString().slice(0,19).replace('T',' ');
 const advNumber=v=>v===null||v===undefined?'—':advFormat.format(v);
 const advFiniteInput=id=>{const input=advEl(id);if(!input.value.trim()||!input.checkValidity())throw new Error('Enter a valid value for '+id.replace(/^risk/,'').toLowerCase()+'.');return Number(input.value);};
-const advState={timeline:null,network:null,logic:null,risk:null,resources:null,timelinePage:0,resourcePage:0};
+const advState={timeline:null,network:null,logic:null,risk:null,scenario:null,resources:null,timelinePage:0,resourcePage:0};
 function advCards(id,cards){
   advEl(id).replaceChildren(...cards.map(([label,value])=>{const card=advNode('div','','metric');card.append(advNode('span',label),advNode('strong',value));return card;}));
 }
@@ -756,8 +790,8 @@ function advDownload(rows,columns,name){
   a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function resetAdvancedUI(){
-  advEl('timelinePanel').hidden=true;advEl('resourcePanel').hidden=true;advEl('riskPanel').hidden=true;
-  advState.timeline=null;advState.network=null;advState.logic=null;advState.risk=null;advState.resources=null;
+  advEl('timelinePanel').hidden=true;advEl('resourcePanel').hidden=true;advEl('riskPanel').hidden=true;advEl('scenarioPanel').hidden=true;
+  advState.timeline=null;advState.network=null;advState.logic=null;advState.risk=null;advState.scenario=null;advState.resources=null;
 }
 function renderTimeline(){
   const data=advState.timeline;if(!data)return;
@@ -793,7 +827,7 @@ function showTimelineReview(current,reference){
   advCards('timelineMetrics',[['Current activities',s.activities],['Comparable finishes',s.comparable],['Late finish',s.late],['Early finish',s.early],['Unchanged finish',s.unchanged],['Current unmatched',s.unmatched],['Reference-only',s.referenceOnly],['Missing or invalid dates',s.invalidDates],['Matched latest finish Δ (days)',advNumber(s.matchedLatestFinishVariance)]]);
   advEl('timelineNote').textContent=(reference?'Reference targets from the selected reference XER. ':'No reference selected; current target fields used as comparison baseline. ')+'Current dates use actual, then early, then target fields. Variances are calendar days, not working days. This is an observed date variance, not forensic delay attribution.';
   advEl('ganttSearch').value='';advEl('ganttFilter').value='';advEl('ganttBaseline').checked=true;renderTimeline();
-  advEl('logicMetrics').replaceChildren();advEl('logicBody').replaceChildren();advEl('logicTableWrap').hidden=true;advEl('logicExport').disabled=true;advEl('riskPanel').hidden=true;riskReset();
+  advEl('logicMetrics').replaceChildren();advEl('logicBody').replaceChildren();advEl('logicTableWrap').hidden=true;advEl('logicExport').disabled=true;advEl('riskPanel').hidden=true;advEl('scenarioPanel').hidden=true;riskReset();scenarioReset();
   try{
     const net=prepareLogicNetwork(current),logic=analyzeLogicCPM(net);
     advState.network=net;advState.logic=logic;
@@ -802,9 +836,28 @@ function showTimelineReview(current,reference){
     advEl('logicBody').replaceChildren(...logic.rows.slice(0,100).map(r=>{
       const tr=advNode('tr','');for(const k of ['code','name','duration','earlyStart','earlyFinish','lateStart','lateFinish','float','critical'])tr.append(advNode('td',typeof r[k]==='number'?advNumber(r[k]):typeof r[k]==='boolean'?(r[k]?'Yes':'No'):r[k]));return tr;
     }));
-    advEl('logicTableWrap').hidden=false;advEl('logicExport').disabled=false;advEl('riskPanel').hidden=false;advEl('riskStatus').textContent='Run a simulation to calculate duration percentiles.';advEl('riskStatus').classList.toggle('error',false);
+    advEl('logicTableWrap').hidden=false;advEl('logicExport').disabled=false;advEl('riskPanel').hidden=false;const eligible=net.nodes.filter(n=>!n.completed&&!n.milestone);advEl('scenarioActivity').replaceChildren(...eligible.map(n=>new Option(n.code+' · '+n.name,n.code)));advEl('scenarioPanel').hidden=!eligible.length;advEl('scenarioStatus').textContent='Select an activity and an adjustment.';advEl('scenarioStatus').classList.toggle('error',false);advEl('riskStatus').textContent='Run a simulation to calculate duration percentiles.';advEl('riskStatus').classList.toggle('error',false);
   }catch(err){advState.network=null;advState.logic=null;advEl('logicNote').textContent='Logic model unavailable: '+err.message;}
   advEl('timelinePanel').hidden=false;
+}
+function scenarioReset(){
+  advState.scenario=null;advEl('scenarioMetrics').replaceChildren();advEl('scenarioBody').replaceChildren();advEl('scenarioTableWrap').hidden=true;advEl('scenarioExport').disabled=true;
+}
+function runScenario(){
+  scenarioReset();
+  try{
+    if(!advState.network)throw new Error('Run a timeline review first.');
+    const delta=advEl('scenarioDelta').value.trim();
+    if(!delta||!advEl('scenarioDelta').checkValidity())throw new Error('Enter a valid duration adjustment.');
+    const result=evaluateDurationScenario(advState.network,advEl('scenarioActivity').value,delta);advState.scenario=result;
+    advCards('scenarioMetrics',[['Original activity duration (h)',advNumber(result.originalDuration)],['Scenario activity duration (h)',advNumber(result.revisedDuration)],['Base network finish (h)',advNumber(result.baseFinish)],['Scenario finish (h)',advNumber(result.scenarioFinish)],['Net finish impact (h)',advNumber(result.finishImpact)],['Changed activities',result.affected],['Newly critical',result.criticalEntered],['No longer critical',result.criticalExited]]);
+    const cols=['code','name','baseDuration','scenarioDuration','baseEarlyFinish','scenarioEarlyFinish','finishChange','floatChange','scenarioCritical'];
+    advEl('scenarioBody').replaceChildren(...result.rows.slice(0,100).map(r=>{const row=advNode('tr','');for(const k of cols)row.append(advNode('td',typeof r[k]==='number'?advNumber(r[k]):typeof r[k]==='boolean'?(r[k]?'Yes':'No'):r[k]));return row;}));
+    if(!result.rows.length){const tr=advNode('tr',''),td=advNode('td','No changed activities.');td.colSpan=cols.length;tr.append(td);advEl('scenarioBody').append(tr);}
+    advEl('scenarioTableWrap').hidden=false;advEl('scenarioExport').disabled=!result.rows.length;
+    advEl('scenarioStatus').textContent=result.affected+' activities changed. '+(result.affected>100?'First 100 shown; CSV contains all.':'');
+    advEl('scenarioStatus').classList.toggle('error',false);
+  }catch(err){scenarioReset();advEl('scenarioStatus').textContent=err.message;advEl('scenarioStatus').classList.toggle('error',true);}
 }
 function runRisk(){
   riskReset();
@@ -852,6 +905,8 @@ function initAdvancedUI(){
   advEl('ganttPrev').onclick=()=>{advState.timelinePage--;renderTimeline();};advEl('ganttNext').onclick=()=>{advState.timelinePage++;renderTimeline();};
   advEl('timelineExport').onclick=()=>{if(!advState.timeline)return;const rows=advState.timeline.rows.map(r=>({...r,baselineStart:advDateTime(r.baselineStart),baselineFinish:advDateTime(r.baselineFinish),currentStart:advDateTime(r.currentStart),currentFinish:advDateTime(r.currentFinish)}));advDownload(rows,['code','name','status','baselineStart','baselineFinish','currentStart','currentFinish','startVariance','finishVariance','currentSource'],'schedule-date-variance.csv');};
   advEl('logicExport').onclick=()=>{if(advState.logic)advDownload(advState.logic.rows,['code','name','duration','earlyStart','earlyFinish','lateStart','lateFinish','float','critical'],'logic-cpm.csv');};
+  advEl('scenarioRun').onclick=runScenario;advEl('scenarioExport').onclick=()=>{if(advState.scenario)advDownload(advState.scenario.rows,['code','name','baseDuration','scenarioDuration','baseEarlyStart','scenarioEarlyStart','startChange','baseEarlyFinish','scenarioEarlyFinish','finishChange','baseFloat','scenarioFloat','floatChange','baseCritical','scenarioCritical'],'logic-duration-scenario.csv');};
+  for(const id of ['scenarioActivity','scenarioDelta'])advEl(id).addEventListener(id==='scenarioDelta'?'input':'change',()=>{scenarioReset();advEl('scenarioStatus').textContent='Inputs changed. Recalculate impact.';advEl('scenarioStatus').classList.toggle('error',false);});
   advEl('riskRun').onclick=runRisk;advEl('riskExport').onclick=()=>{if(advState.risk){const {result,hours}=advState.risk;advDownload(result.bins.map(b=>({fromDays:b.from/hours,toDays:b.to/hours,count:b.count,seed:result.seed,iterations:result.iterations})),['fromDays','toDays','count','seed','iterations'],'duration-risk-distribution.csv');}};
   for(const id of ['riskHoursDay','riskTarget','riskLow','riskMode','riskHigh','riskIterations','riskSeed'])advEl(id).addEventListener('input',()=>{riskReset();advEl('riskStatus').textContent='Inputs changed. Rerun the simulation.';advEl('riskStatus').classList.toggle('error',false);});
   advEl('resourceSearch').addEventListener('input',()=>{advState.resourcePage=0;renderResources();});

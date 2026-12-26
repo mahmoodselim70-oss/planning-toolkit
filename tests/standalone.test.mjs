@@ -56,6 +56,7 @@ test('standalone timeline, risk and resources event wiring',()=>{
   const get=bundledApp();get('timelineTab').click();get('demo').click();
   assert.equal(get('timelinePanel').hidden,false);assert.equal(get('ganttRows').children.length,7);
   assert.equal(get('logicTableWrap').hidden,false);assert.equal(get('logicBody').children.length,7);
+  assert.equal(get('scenarioPanel').hidden,false);get('scenarioRun').click();assert.equal(get('scenarioTableWrap').hidden,false);assert.equal(get('scenarioMetrics').children.length,8);
   assert.equal(get('riskPanel').hidden,false);get('riskRun').click();
   assert.equal(get('riskDistribution').hidden,false);assert.equal(get('riskMetrics').children.length,6);assert.ok(get('riskBins').children.length>0);
   get('resourcesTab').click();get('run').click();

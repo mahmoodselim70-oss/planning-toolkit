@@ -64,6 +64,7 @@ try{
   await check("!document.getElementById('results').hidden && document.querySelector('#body').textContent.includes('Lag modified')",'compare sample');
   await click('timelineTab');await click('run');
   await check("!document.getElementById('timelinePanel').hidden && document.querySelectorAll('#ganttRows .gantt-row').length===7 && !document.getElementById('logicTableWrap').hidden",'timeline and CPM');
+  await click('scenarioRun');await check("!document.getElementById('scenarioTableWrap').hidden && document.querySelectorAll('#scenarioMetrics .metric').length===8",'delay scenario');
   await click('riskRun');await check("!document.getElementById('riskDistribution').hidden && document.querySelectorAll('#riskMetrics .metric').length===6",'risk distribution');
   await click('resourcesTab');await click('run');await check("!document.getElementById('resourcePanel').hidden && document.querySelectorAll('#resourceBody tr').length===2",'resource report');
   // Exercise the actual file input route and verify uploaded text is not inserted as HTML.

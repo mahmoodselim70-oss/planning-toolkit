@@ -1,4 +1,4 @@
-import {buildTimeline,dateLabel,prepareLogicNetwork,analyzeLogicCPM,simulateLogicRisk,buildResourceReport} from './analysis.mjs';
+import {buildTimeline,dateLabel,prepareLogicNetwork,analyzeLogicCPM,simulateLogicRisk,buildResourceReport,evaluateDurationScenario} from './analysis.mjs';
 import {toCSV} from './core.mjs';
 const advEl=id=>document.getElementById(id);
 const advNode=(tag,value,klass)=>{const e=document.createElement(tag);e.textContent=String(value??'');if(klass)e.className=klass;return e;};
@@ -6,7 +6,7 @@ const advFormat=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
 const advDateTime=v=>v===null||v===undefined?'':new Date(v).toISOString().slice(0,19).replace('T',' ');
 const advNumber=v=>v===null||v===undefined?'—':advFormat.format(v);
 const advFiniteInput=id=>{const input=advEl(id);if(!input.value.trim()||!input.checkValidity())throw new Error('Enter a valid value for '+id.replace(/^risk/,'').toLowerCase()+'.');return Number(input.value);};
-const advState={timeline:null,network:null,logic:null,risk:null,resources:null,timelinePage:0,resourcePage:0};
+const advState={timeline:null,network:null,logic:null,risk:null,scenario:null,resources:null,timelinePage:0,resourcePage:0};
 function advCards(id,cards){
   advEl(id).replaceChildren(...cards.map(([label,value])=>{const card=advNode('div','','metric');card.append(advNode('span',label),advNode('strong',value));return card;}));
 }
@@ -16,8 +16,8 @@ function advDownload(rows,columns,name){
   a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 export function resetAdvancedUI(){
-  advEl('timelinePanel').hidden=true;advEl('resourcePanel').hidden=true;advEl('riskPanel').hidden=true;
-  advState.timeline=null;advState.network=null;advState.logic=null;advState.risk=null;advState.resources=null;
+  advEl('timelinePanel').hidden=true;advEl('resourcePanel').hidden=true;advEl('riskPanel').hidden=true;advEl('scenarioPanel').hidden=true;
+  advState.timeline=null;advState.network=null;advState.logic=null;advState.risk=null;advState.scenario=null;advState.resources=null;
 }
 function renderTimeline(){
   const data=advState.timeline;if(!data)return;
@@ -53,7 +53,7 @@ export function showTimelineReview(current,reference){
   advCards('timelineMetrics',[['Current activities',s.activities],['Comparable finishes',s.comparable],['Late finish',s.late],['Early finish',s.early],['Unchanged finish',s.unchanged],['Current unmatched',s.unmatched],['Reference-only',s.referenceOnly],['Missing or invalid dates',s.invalidDates],['Matched latest finish Δ (days)',advNumber(s.matchedLatestFinishVariance)]]);
   advEl('timelineNote').textContent=(reference?'Reference targets from the selected reference XER. ':'No reference selected; current target fields used as comparison baseline. ')+'Current dates use actual, then early, then target fields. Variances are calendar days, not working days. This is an observed date variance, not forensic delay attribution.';
   advEl('ganttSearch').value='';advEl('ganttFilter').value='';advEl('ganttBaseline').checked=true;renderTimeline();
-  advEl('logicMetrics').replaceChildren();advEl('logicBody').replaceChildren();advEl('logicTableWrap').hidden=true;advEl('logicExport').disabled=true;advEl('riskPanel').hidden=true;riskReset();
+  advEl('logicMetrics').replaceChildren();advEl('logicBody').replaceChildren();advEl('logicTableWrap').hidden=true;advEl('logicExport').disabled=true;advEl('riskPanel').hidden=true;advEl('scenarioPanel').hidden=true;riskReset();scenarioReset();
   try{
     const net=prepareLogicNetwork(current),logic=analyzeLogicCPM(net);
     advState.network=net;advState.logic=logic;
@@ -62,9 +62,28 @@ export function showTimelineReview(current,reference){
     advEl('logicBody').replaceChildren(...logic.rows.slice(0,100).map(r=>{
       const tr=advNode('tr','');for(const k of ['code','name','duration','earlyStart','earlyFinish','lateStart','lateFinish','float','critical'])tr.append(advNode('td',typeof r[k]==='number'?advNumber(r[k]):typeof r[k]==='boolean'?(r[k]?'Yes':'No'):r[k]));return tr;
     }));
-    advEl('logicTableWrap').hidden=false;advEl('logicExport').disabled=false;advEl('riskPanel').hidden=false;advEl('riskStatus').textContent='Run a simulation to calculate duration percentiles.';advEl('riskStatus').classList.toggle('error',false);
+    advEl('logicTableWrap').hidden=false;advEl('logicExport').disabled=false;advEl('riskPanel').hidden=false;const eligible=net.nodes.filter(n=>!n.completed&&!n.milestone);advEl('scenarioActivity').replaceChildren(...eligible.map(n=>new Option(n.code+' · '+n.name,n.code)));advEl('scenarioPanel').hidden=!eligible.length;advEl('scenarioStatus').textContent='Select an activity and an adjustment.';advEl('scenarioStatus').classList.toggle('error',false);advEl('riskStatus').textContent='Run a simulation to calculate duration percentiles.';advEl('riskStatus').classList.toggle('error',false);
   }catch(err){advState.network=null;advState.logic=null;advEl('logicNote').textContent='Logic model unavailable: '+err.message;}
   advEl('timelinePanel').hidden=false;
+}
+function scenarioReset(){
+  advState.scenario=null;advEl('scenarioMetrics').replaceChildren();advEl('scenarioBody').replaceChildren();advEl('scenarioTableWrap').hidden=true;advEl('scenarioExport').disabled=true;
+}
+function runScenario(){
+  scenarioReset();
+  try{
+    if(!advState.network)throw new Error('Run a timeline review first.');
+    const delta=advEl('scenarioDelta').value.trim();
+    if(!delta||!advEl('scenarioDelta').checkValidity())throw new Error('Enter a valid duration adjustment.');
+    const result=evaluateDurationScenario(advState.network,advEl('scenarioActivity').value,delta);advState.scenario=result;
+    advCards('scenarioMetrics',[['Original activity duration (h)',advNumber(result.originalDuration)],['Scenario activity duration (h)',advNumber(result.revisedDuration)],['Base network finish (h)',advNumber(result.baseFinish)],['Scenario finish (h)',advNumber(result.scenarioFinish)],['Net finish impact (h)',advNumber(result.finishImpact)],['Changed activities',result.affected],['Newly critical',result.criticalEntered],['No longer critical',result.criticalExited]]);
+    const cols=['code','name','baseDuration','scenarioDuration','baseEarlyFinish','scenarioEarlyFinish','finishChange','floatChange','scenarioCritical'];
+    advEl('scenarioBody').replaceChildren(...result.rows.slice(0,100).map(r=>{const row=advNode('tr','');for(const k of cols)row.append(advNode('td',typeof r[k]==='number'?advNumber(r[k]):typeof r[k]==='boolean'?(r[k]?'Yes':'No'):r[k]));return row;}));
+    if(!result.rows.length){const tr=advNode('tr',''),td=advNode('td','No changed activities.');td.colSpan=cols.length;tr.append(td);advEl('scenarioBody').append(tr);}
+    advEl('scenarioTableWrap').hidden=false;advEl('scenarioExport').disabled=!result.rows.length;
+    advEl('scenarioStatus').textContent=result.affected+' activities changed. '+(result.affected>100?'First 100 shown; CSV contains all.':'');
+    advEl('scenarioStatus').classList.toggle('error',false);
+  }catch(err){scenarioReset();advEl('scenarioStatus').textContent=err.message;advEl('scenarioStatus').classList.toggle('error',true);}
 }
 function runRisk(){
   riskReset();
@@ -112,6 +131,8 @@ export function initAdvancedUI(){
   advEl('ganttPrev').onclick=()=>{advState.timelinePage--;renderTimeline();};advEl('ganttNext').onclick=()=>{advState.timelinePage++;renderTimeline();};
   advEl('timelineExport').onclick=()=>{if(!advState.timeline)return;const rows=advState.timeline.rows.map(r=>({...r,baselineStart:advDateTime(r.baselineStart),baselineFinish:advDateTime(r.baselineFinish),currentStart:advDateTime(r.currentStart),currentFinish:advDateTime(r.currentFinish)}));advDownload(rows,['code','name','status','baselineStart','baselineFinish','currentStart','currentFinish','startVariance','finishVariance','currentSource'],'schedule-date-variance.csv');};
   advEl('logicExport').onclick=()=>{if(advState.logic)advDownload(advState.logic.rows,['code','name','duration','earlyStart','earlyFinish','lateStart','lateFinish','float','critical'],'logic-cpm.csv');};
+  advEl('scenarioRun').onclick=runScenario;advEl('scenarioExport').onclick=()=>{if(advState.scenario)advDownload(advState.scenario.rows,['code','name','baseDuration','scenarioDuration','baseEarlyStart','scenarioEarlyStart','startChange','baseEarlyFinish','scenarioEarlyFinish','finishChange','baseFloat','scenarioFloat','floatChange','baseCritical','scenarioCritical'],'logic-duration-scenario.csv');};
+  for(const id of ['scenarioActivity','scenarioDelta'])advEl(id).addEventListener(id==='scenarioDelta'?'input':'change',()=>{scenarioReset();advEl('scenarioStatus').textContent='Inputs changed. Recalculate impact.';advEl('scenarioStatus').classList.toggle('error',false);});
   advEl('riskRun').onclick=runRisk;advEl('riskExport').onclick=()=>{if(advState.risk){const {result,hours}=advState.risk;advDownload(result.bins.map(b=>({fromDays:b.from/hours,toDays:b.to/hours,count:b.count,seed:result.seed,iterations:result.iterations})),['fromDays','toDays','count','seed','iterations'],'duration-risk-distribution.csv');}};
   for(const id of ['riskHoursDay','riskTarget','riskLow','riskMode','riskHigh','riskIterations','riskSeed'])advEl(id).addEventListener('input',()=>{riskReset();advEl('riskStatus').textContent='Inputs changed. Rerun the simulation.';advEl('riskStatus').classList.toggle('error',false);});
   advEl('resourceSearch').addEventListener('input',()=>{advState.resourcePage=0;renderResources();});

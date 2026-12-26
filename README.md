@@ -1,6 +1,6 @@
 # Planning Toolkit Lite
 
-**Version 0.4.0 · Local-first project controls**
+**Version 0.5.0 · Local-first project controls**
 
 A lightweight, browser-based schedule review utility for construction and project controls professionals working with Primavera P6 XER exports.
 
@@ -22,6 +22,7 @@ Planning engineers frequently need to inspect schedule exports and compare progr
 - Analyze incremental monthly EVM data and optional cash disbursements, with cumulative S-curves, trends, forecasts, and CSV reports.
 - Review interactive reference/current Gantt bars and activity-level calendar-day start/finish variances.
 - Calculate a simplified remaining-duration CPM network with FS/SS/FF/SF relationships and fixed lags.
+- Test prospective single-activity delay/recovery scenarios and report impact on logic finish and critical membership.
 - Run seeded Monte Carlo duration simulations with optimistic, most-likely and pessimistic factors; view P10/P50/P80/P90 and target probability.
 - Summarize and compare resource quantities and costs by unique resource code without aggregating incompatible quantities.
 - Filter, search, and export review findings in CSV format.
@@ -70,6 +71,8 @@ The timeline reads target start/finish fields from the reference schedule (or th
 
 The CPM model builds a directed acyclic graph using remaining duration hours (zero for completed activities and milestones) and FS/SS/FF/SF links and fixed lag hours. It calculates earliest and latest start/finish offsets and zero-float activities relative to a common origin and network finish. It stops on cycles, invalid durations and unsupported or missing internal relationship information. Missing/external endpoints and exact duplicate relationships are counted and excluded. It does **not** replicate P6 calendar, actual-date, constraint, resource-leveling or longest-path scheduling behavior.
 
+The what-if duration scenario changes one incomplete non-milestone activity by a user-supplied number of hours and compares network finish, affected activity dates, float changes and newly/no-longer zero-float activities. It is a prospective logic sensitivity screen, not a formal forensic delay analysis, entitlement assessment or time-impact calculation using contractual calendars. No source XER is modified.
+
 The Monte Carlo module uses independent triangular multipliers for every positive remaining duration, with fixed relationship lags. A random seed makes results reproducible. P80 is the 80th percentile of simulated logic finish durations, not a promised finish date. Target probability is the share of runs at or below the user's hours/day-converted duration. Cross-activity correlation, discrete risk events, calendars and resource limits are not modeled. The simulation workload is bounded for browser performance.
 
 ## Resource analysis
@@ -79,6 +82,10 @@ Resource totals are grouped by `TASKRSRC.rsrc_id`. Quantities use target_qty, ac
 ## GitHub Pages
 
 The project includes a Pages deployment workflow for a static, public demo with no file-upload backend. In repository **Settings → Pages**, select **GitHub Actions** as the publishing source if Pages has not already been enabled. After changes reach main, the workflow builds, tests, uploads and deploys the static files. No private project data is included. Local processing still applies when using the hosted version.
+
+## Versioned downloads
+
+The release workflow validates the committed build, tests and headless browser checks before publishing a new package.json version with the standalone HTML and source ZIP in GitHub Releases. Use [Releases](https://github.com/mahmoodselim70-oss/planning-toolkit/releases) to download published artifacts.
 
 ## Development and tests
 

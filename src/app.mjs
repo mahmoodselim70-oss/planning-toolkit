@@ -1,11 +1,11 @@
-import {parseXER, selectProject, audit, compare, toCSV} from './core.mjs';
+import {parseXER, selectProject, audit, compare, compareRelationships, compareCosts, toCSV} from './core.mjs';
 import {demoXER, updatedDemoXER} from './demo.mjs';
 const $=id=>document.getElementById(id);
 const state={mode:'audit',current:null,reference:null,rows:[],linkRows:[],page:0,columns:[],ready:false};
 const pageSize=100;
 const auditFields=['code','name','project','type','severity','detail'];
-const compareFields=['code','name','change','field','before','after'];
-const headings={code:'Activity ID',name:'Activity name',project:'Project ID',type:'Finding',severity:'Severity',detail:'Details',change:'Change',field:'Field',before:'Reference',after:'Current'};
+const compareFields=['code','name','change','field','before','after','delta'];
+const headings={code:'Activity ID',name:'Activity name',project:'Project ID',type:'Finding',severity:'Severity',detail:'Details',change:'Change',field:'Field',before:'Reference',after:'Current',delta:'Difference'};
 function node(tag,value,klass){const el=document.createElement(tag);el.textContent=String(value??'');if(klass)el.className=klass;return el;}
 function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error);}
 function clearResults(){
@@ -62,15 +62,17 @@ function run(){
     if(!state.current)throw new Error('Select the current XER file first.');
     const current=selectProject(state.current,$('currentProject').value);
     const fmt=n=>n===null?'N/A':n;
+    const pct=n=>n===null?'N/A':n.toFixed(1)+'%';
+    const money=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:2,minimumFractionDigits:2}).format(n);
     if(state.mode==='audit'){
       const inputIds=['hours','float','duration'];
       if(inputIds.some(id=>$(id).value.trim()===''||!$(id).checkValidity()))throw new Error('Enter valid threshold values.');
       const res=audit(current,{hoursPerDay:$('hours').value,floatDays:$('float').value,durationDays:$('duration').value});
       const s=res.summary;
       state.rows=res.issues;state.linkRows=res.linkIssues;state.columns=auditFields;
-      metrics([['Activities',s.activities],['Open activities',s.open],['Completed',s.complete],['Float ≤ 0 (open)',s.critical],['Negative float',s.negativeFloat],['High float',s.highFloat],['High float rate',s.highFloatRate.toFixed(1)+'%'],['Missing predecessors',fmt(s.missingPred)],['Missing successors',fmt(s.missingSucc)],['Mandatory constraint findings',s.mandatory],['Long remaining duration',s.longDuration],['Cycle-blocked activities',s.cycleBlocked]]);
+      metrics([['Activities',s.activities],['Open activities',s.open],['Completed',s.complete],['Float ≤ 0 (open)',s.critical],['Negative float',s.negativeFloat],['High float',s.highFloat],['High float rate',s.highFloatRate.toFixed(1)+'%'],['Missing predecessors',fmt(s.missingPred)],['Missing successors',fmt(s.missingSucc)],['Mandatory constraint findings',s.mandatory],['Long remaining duration',s.longDuration],['Cycle-blocked activities',s.cycleBlocked],['Missing predecessor rate',pct(s.missingPredRate)],['Missing successor rate',pct(s.missingSuccRate)],['Positive lag links',s.positiveLag],['Negative lag links',s.negativeLag],['Non-FS rate',pct(s.nonFSRate)],['Missing float',s.missingFloat]]);
       $('tableTitle').textContent='Activity findings';
-      $('notes').textContent='Thresholds use the selected hours/day, not individual P6 calendars. Most checks cover incomplete activities. External or missing link endpoints are flagged separately. '+(current.hasRelationships?'':'TASKPRED was absent; open-end checks are unavailable. ')+'Cycle-blocked records can include downstream activities.';
+      $('notes').textContent='Thresholds use the selected hours/day, not individual P6 calendars. Most checks cover incomplete activities. External or missing link endpoints are flagged separately. '+(current.hasRelationships?'':'TASKPRED was absent; open-end checks are unavailable. ')+'Cycle-blocked records can include downstream activities. Open-end rates exclude the applicable start/finish milestones; high-float rate uses all open activities; non-FS uses all recorded links (including external endpoints).';
       $('linksPanel').hidden=false;
       $('linksBody').replaceChildren(...state.linkRows.slice(0,100).map(r=>{
         const tr=node('tr','');for(const f of ['predecessor','successor','type','issue'])tr.append(node('td',r[f]));return tr;
@@ -82,17 +84,25 @@ function run(){
       if(!state.reference)throw new Error('Select the reference XER file as well.');
       const before=selectProject(state.reference,$('referenceProject').value);
       if(new Set(current.activities.map(a=>a.proj_id)).size>1||new Set(before.activities.map(a=>a.proj_id)).size>1)throw new Error('Select one project in each file before comparing.');
-      state.rows=compare(before,current);state.columns=compareFields;
-      const distinct=kind=>new Set(state.rows.filter(r=>r.change===kind).map(r=>r.code)).size;
-      metrics([['Reference activities',before.activities.length],['Current activities',current.activities.length],['Added',distinct('Added')],['Removed',distinct('Removed')],['Modified',distinct('Modified')],['Field changes',state.rows.filter(r=>r.change==='Modified').length]]);
-      $('notes').textContent='Activities are matched by activity code across the two selected schedules. Only supported TASK fields are compared; resources, costs, WBS, calendars and network changes are not compared.';
-      $('tableTitle').textContent='Schedule changes';$('linksPanel').hidden=true;
+      const activityRows=compare(before,current), rel=compareRelationships(before,current), costs=compareCosts(before,current);
+      state.rows=[...activityRows,...rel.rows,...costs.rows].map(r=>({...r,delta:typeof r.before==='number'&&typeof r.after==='number'?Number((r.after-r.before).toFixed(6)):''}));state.columns=compareFields;
+      const distinct=kind=>new Set(activityRows.filter(r=>r.change===kind).map(r=>r.code)).size;
+      const cards=[['Reference activities',before.activities.length],['Current activities',current.activities.length],['Added activities',distinct('Added')],['Removed activities',distinct('Removed')],['Modified activities',distinct('Modified')],['Activity field changes',activityRows.filter(r=>r.change==='Modified').length],
+        ['Links added',rel.available?rel.rows.filter(r=>r.change==='Link added').length:'N/A'],['Links removed',rel.available?rel.rows.filter(r=>r.change==='Link removed').length:'N/A'],['Lag changes',rel.available?rel.rows.filter(r=>r.change==='Lag modified').length:'N/A'],['Cost field changes',costs.available?costs.rows.length:'N/A']];
+      if(costs.available && costs.beforeTotals && costs.afterTotals){
+        cards.push(['Reference actual cost',money(costs.beforeTotals.actual)],['Current actual cost',money(costs.afterTotals.actual)],['Actual cost change',money(costs.afterTotals.actual-costs.beforeTotals.actual)]);
+      }
+      metrics(cards);
+      const linkNote=rel.available?' Relationship comparison excludes '+rel.skippedExternal+' external endpoint record(s), '+rel.unknownType+' unknown type(s), '+rel.ambiguous+' ambiguous link key(s) and '+rel.unknownLag+' existing links with unknown lag.':' Relationship comparison unavailable: TASKPRED missing in one or both exports.';
+      const costNote=costs.available?' Assignment costs use TASKRSRC budget, actual regular + overtime, and remaining cost, rounded to two decimals. '+costs.unknownActivities+' activity pair(s) excluded due to missing or invalid amounts. Check both exports use the same currency and scope. Assignment costs are not certified invoice values.':' Cost comparison unavailable: required TASKRSRC table/columns missing.';
+      $('notes').textContent='Activities are matched by activity code. Relationships are matched by predecessor, successor and type. WBS, calendars and resource quantities are not compared.'+linkNote+costNote;
+      $('tableTitle').textContent='Schedule, relationship and cost changes';$('linksPanel').hidden=true;
     }
     state.ready=true;$('results').hidden=false;$('export').disabled=!state.rows.length;
     $('search').value='';$('filter').replaceChildren(new Option('All findings',''));
     const f=state.mode==='audit'?'type':'change';
     for(const v of [...new Set(state.rows.map(r=>r[f]))].sort())$('filter').append(new Option(v,v));
-    state.page=0;render();status('Review complete. '+state.rows.length+' activity-level finding(s).');
+    state.page=0;render();status('Review complete. '+state.rows.length+' finding(s) in the main table.');
   }catch(err){status(err.message,true);clearResults();}
 }
 function render(){

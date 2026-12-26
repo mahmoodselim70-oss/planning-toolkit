@@ -15,14 +15,14 @@ const project = a => clean(a.proj_id);
 const key = (p,c) => JSON.stringify([p,c]);
 const validDate = v => clean(v) || null;
 export function parseXER(raw) {
-  const tables = Object.create(null);
+  const tables = Object.create(null), tableFields = Object.create(null);
   let table = null, fields = null;
   for (const original of String(raw).replace(/^\uFEFF/, '').split(/\r\n|\n|\r/)) {
     const [tag,...cells] = original.split('\t');
     if (tag === '%T') {
       table = upper(cells[0]); fields = null;
       if (table) tables[table] ??= [];
-    } else if (tag === '%F' && table) fields = cells.map(clean);
+    } else if (tag === '%F' && table) { fields = cells.map(clean); tableFields[table] = fields; }
     else if (tag === '%R' && table && fields) {
       const row = Object.create(null);
       fields.forEach((f,i) => { if(f) row[f] = cells[i] ?? ''; });
@@ -31,13 +31,13 @@ export function parseXER(raw) {
   }
   if (!tables.TASK?.length) throw new Error('No TASK rows found. Select an exported Primavera P6 XER containing activities.');
   if (!tables.TASK.some(a => clean(a.task_id))) throw new Error('TASK records have no task_id field.');
-  return { activities: tables.TASK, relationships: tables.TASKPRED ?? [], projects: tables.PROJECT ?? [], hasRelationships: !!tables.TASKPRED };
+  return { activities: tables.TASK, relationships: tables.TASKPRED ?? [], projects: tables.PROJECT ?? [], hasRelationships: !!tables.TASKPRED, assignments: tables.TASKRSRC ?? [], hasAssignments: !!tables.TASKRSRC, assignmentFields: tableFields.TASKRSRC ?? [] };
 }
 export function selectProject(data, selected='') {
   const activities = selected ? data.activities.filter(a => project(a) === selected) : data.activities;
   const ids = new Set(activities.map(id));
   // Keep external ties if present; they are reported separately, not silently rejected.
-  return {...data, activities, relationships: data.relationships.filter(r =>
+  return {...data, activities, assignments: (data.assignments ?? []).filter(r => ids.has(clean(r.task_id))), relationships: data.relationships.filter(r =>
     ids.has(clean(r.task_id)) || ids.has(clean(r.pred_task_id)))};
 }
 export function audit(data, options={}) {
@@ -110,12 +110,21 @@ export function audit(data, options={}) {
     for(const s of adjacency.get(k)||[]) {indegree.set(s,indegree.get(s)-1); if(indegree.get(s)===0) queue.push(s);}
   }
   const count=t=>issues.filter(i=>i.type===t).length;
+  const rate=(n,d)=>d>0?100*n/d:null;
+  const predEligible=active.filter(a=>!startMilestone(a)).length;
+  const succEligible=active.filter(a=>!finishMilestone(a)).length;
+  const positiveLag=data.relationships.filter(r=>num(r.lag_hr_cnt)>0).length;
+  const negativeLag=data.relationships.filter(r=>num(r.lag_hr_cnt)<0).length;
+  const nonFS=data.relationships.filter(r=>['PR_SS','PR_FF','PR_SF','SS','FF','SF'].includes(upper(r.pred_type))).length;
   const eligible=active.length;
   return {issues, linkIssues, summary:{activities:data.activities.length, open:eligible, complete:data.activities.length-eligible,
     relationships:data.relationships.length, critical:active.filter(a=>num(a.total_float_hr_cnt)!==null&&num(a.total_float_hr_cnt)<=0).length,
     negativeFloat:count('Negative float'), highFloat:count('High float'), highFloatRate:eligible?100*count('High float')/eligible:0,
     missingPred:data.hasRelationships?count('Missing predecessor'):null, missingSucc:data.hasRelationships?count('Missing successor'):null,
-    mandatory:count('Mandatory constraint'), longDuration:count('Long remaining duration'), cycleBlocked:allIds.size-processed}};
+    mandatory:count('Mandatory constraint'), longDuration:count('Long remaining duration'), cycleBlocked:allIds.size-processed,
+    predEligible,succEligible, missingPredRate:data.hasRelationships?rate(count('Missing predecessor'),predEligible):null,
+    missingSuccRate:data.hasRelationships?rate(count('Missing successor'),succEligible):null,
+    missingFloat:count('Missing float'), positiveLag, negativeLag, nonFS, nonFSRate:data.hasRelationships?rate(nonFS,data.relationships.length):null}};
 }
 export function compare(before, after) {
   // Intended for two exports of one project; project internal IDs can change after import.
@@ -157,4 +166,75 @@ export function toCSV(rows, columns) {
     return '"'+s.replaceAll('"','""')+'"';
   };
   return '\uFEFF'+[columns.map(cell).join(','),...rows.map(r=>columns.map(c=>cell(r[c])).join(','))].join('\r\n');
+}
+
+// Compare internal relationships by activity code, never by P6 database IDs.
+// Duplicate pair/type records are ambiguous and excluded rather than guessed.
+export function compareRelationships(before, after) {
+  if(!before.hasRelationships || !after.hasRelationships) return {available:false, rows:[], skippedExternal:0, ambiguous:0, unknownLag:0};
+  const relIndex=data=>{
+    const byId=new Map(data.activities.map(a=>[id(a),a]));
+    const links=new Map(), dup=new Set();let external=0,unknown=0;
+    for(const r of data.relationships) {
+      const p=byId.get(clean(r.pred_task_id)),s=byId.get(clean(r.task_id));
+      const type=upper(r.pred_type).replace(/^PR_/,'');
+      if(!p||!s){external++;continue;}
+      if(!['FS','SS','FF','SF'].includes(type)){unknown++;continue;}
+      const k=JSON.stringify([code(p),code(s),type]);
+      if(links.has(k))dup.add(k);
+      links.set(k,{code:code(p)+' → '+code(s),name:clean(p.task_name)+' → '+clean(s.task_name),type,lag:num(r.lag_hr_cnt)});
+    }
+    return {links,dup,external,unknown};
+  };
+  const a=relIndex(before),b=relIndex(after),rows=[];
+  let ambiguous=0,unknownLag=0;
+  for(const k of new Set([...a.links.keys(),...b.links.keys()])) {
+    if(a.dup.has(k)||b.dup.has(k)){ambiguous++;continue;}
+    const x=a.links.get(k),y=b.links.get(k),link=y||x;
+    const common={code:link.code,name:link.name,field:'Relationship '+link.type+' (lag h)'};
+    if(!x || !y) rows.push({...common,change:y?'Link added':'Link removed',before:x?(x.lag??'Present (lag unknown)'):'Absent',after:y?(y.lag??'Present (lag unknown)'):'Absent'});
+    else if(x.lag===null||y.lag===null)unknownLag++;
+    else if(x.lag!==y.lag)rows.push({...common,change:'Lag modified',before:x.lag,after:y.lag});
+  }
+  return {available:true,rows,skippedExternal:a.external+b.external,ambiguous,unknownLag,unknownType:a.unknown+b.unknown};
+}
+
+// Aggregate assignment costs per activity; never aggregate heterogeneous resource units.
+// Unknown numeric values are not treated as zero. Explicitly absent assignment rows
+// have zero totals only when the assignment table and required columns are present.
+export function compareCosts(before, after) {
+  const required=['task_id','target_cost','act_reg_cost','act_ot_cost','remain_cost'];
+  if([before,after].some(d=>!d.hasAssignments||!required.every(f=>d.assignmentFields.includes(f)))) {
+    return {available:false,rows:[],unknownActivities:0};
+  }
+  const costs=data=>{
+    const byId=new Map(data.activities.map(a=>[id(a),code(a)]));
+    const byCode=new Map(data.activities.map(a=>[code(a),{name:clean(a.task_name),budget:0,actual:0,remaining:0,known:true}]));
+    for(const r of data.assignments) {
+      const v=byCode.get(byId.get(clean(r.task_id)));
+      if(!v)continue;
+      const values=['target_cost','act_reg_cost','act_ot_cost','remain_cost'].map(f=>num(r[f]));
+      if(values.some(n=>n===null)){v.known=false;continue;}
+      v.budget+=values[0];v.actual+=values[1]+values[2];v.remaining+=values[3];
+    }
+    return byCode;
+  };
+  const a=costs(before),b=costs(after),rows=[];
+  let unknownActivities=0;
+  const empty={budget:0,actual:0,remaining:0,known:true};
+  const round=n=>Math.round((n+Number.EPSILON)*100)/100;
+  const totals=map=>{
+    const v=[...map.values()];
+    if(v.some(a=>!a.known))return null;
+    return {budget:round(v.reduce((s,a)=>s+a.budget,0)),actual:round(v.reduce((s,a)=>s+a.actual,0)),remaining:round(v.reduce((s,a)=>s+a.remaining,0))};
+  };
+  for(const k of new Set([...a.keys(),...b.keys()])) {
+    const x=a.get(k)||empty,y=b.get(k)||empty;
+    if(!x.known||!y.known){unknownActivities++;continue;}
+    for(const [f,label] of [['budget','Assignment budget cost'],['actual','Assignment actual cost'],['remaining','Assignment remaining cost']]) {
+      const old=round(x[f]),cur=round(y[f]);
+      if(old!==cur)rows.push({code:k,name:y.name??x.name,change:'Cost modified',field:label,before:old,after:cur});
+    }
+  }
+  return {available:true,rows,unknownActivities,beforeTotals:totals(a),afterTotals:totals(b)};
 }

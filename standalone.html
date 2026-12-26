@@ -4,6 +4,8 @@
 <title>Planning Toolkit Lite — Schedule Review</title><meta name="description" content="Local Primavera XER schedule health checks and update comparisons.">
 <style>:root{font:15px/1.55 system-ui,-apple-system,sans-serif;color:#182a39;background:#f2f5f7;--navy:#153246;--teal:#087c78;--line:#dce4e9}
 *{box-sizing:border-box}body{margin:0}header{display:flex;align-items:center;justify-content:space-between;padding:18px clamp(18px,5vw,72px);background:var(--navy);color:white}.brand{display:flex;align-items:center;gap:13px;font-weight:750;font-size:18px;letter-spacing:-.3px}.brand small{display:block;font-size:9px;letter-spacing:1.8px;color:#b4d4df}.mark{display:grid;place-items:center;width:40px;height:40px;background:#0b8f8a;border-radius:10px;font-size:27px}.local{font-size:12px;color:#d9e9e9;white-space:nowrap}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#53d6a6;margin-right:6px}main{max-width:1300px;margin:auto;padding:28px clamp(14px,4vw,48px) 40px}.intro{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:25px}h1{font-size:clamp(26px,4vw,39px);letter-spacing:-1.4px;line-height:1.15;margin:0 0 6px}h2{font-size:19px;margin:0 0 12px}p{margin:0;color:#536776}nav{display:flex;gap:16px;border-bottom:1px solid var(--line);margin-bottom:18px}button{font:inherit;font-weight:650;padding:10px 17px;border-radius:7px;border:1px solid transparent;background:var(--teal);color:white;cursor:pointer}button:hover{filter:brightness(.94)}button:disabled{opacity:.42;cursor:not-allowed}.secondary{background:white;color:#1b5363;border-color:#c5d6dd}.tab{border-radius:0;background:transparent;color:#546c7a;border-bottom:3px solid transparent;padding:12px 4px}.tab.active{color:var(--teal);border-bottom-color:var(--teal)}.panel{padding:22px;background:white;border:1px solid var(--line);border-radius:12px;margin-bottom:18px}.files{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.upload,.selectwrap{padding:13px;display:grid;gap:7px;border:1px solid var(--line);border-radius:8px}.upload span,.selectwrap span,label{font-size:13px;font-weight:650}.upload small{font-weight:400;color:#627783;overflow-wrap:anywhere}input,select{width:100%;min-width:0;color:#203b49;border:1px solid #cbd7dd;border-radius:7px;background:white;padding:9px;font:inherit}input[type=file]{font-size:12px;max-width:100%;padding:6px}input[type=file]::file-selector-button{border:0;background:#e8f2f2;color:#05635e;padding:7px;border-radius:4px;margin-right:8px;cursor:pointer}#thresholds{display:flex;gap:14px;flex-wrap:wrap;margin:20px 0}#thresholds label{display:grid;gap:5px;flex:1;min-width:120px;max-width:220px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 10px}#status{font-size:13px}.error{color:#ad2929!important}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}.metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}.metric span{display:block;font-size:12px;color:#536776}.metric strong{display:block;font-size:28px;letter-spacing:-.7px;margin-top:4px;font-variant-numeric:tabular-nums}.notice{padding:14px 16px;background:#e6f3f3;color:#23585b;border-radius:8px;margin:0 0 18px;font-size:13px}.tablehead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.tablehead h2{margin:0}.filter{display:flex;gap:8px;flex:0 1 470px}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:640px;text-align:left;font-size:13px}th{background:#eef3f5;color:#435966;font-size:12px}th,td{padding:12px 9px;border-bottom:1px solid #e8edf0;vertical-align:top}td:first-child{font-weight:650;color:#194e5b}td{overflow-wrap:anywhere}.pill{display:inline-block;border-radius:5px;padding:2px 7px;background:#eaf1f5;color:#3f5e71;font-size:12px}.pill.error{background:#fbe7e5}.pill.warning{background:#fff0d1;color:#835607}.pagination{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-size:13px}.pagination button{padding:6px 12px}.footnote{font-size:12px;margin-top:10px}footer{text-align:center;color:#697d88;font-size:12px;padding:20px} [hidden]{display:none!important}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #69bbb5;outline-offset:2px}@media(max-width:650px){.intro,.tablehead{align-items:stretch;flex-direction:column}.filter{flex:auto;flex-direction:column}.panel{padding:14px}.local{font-size:10px}.brand{font-size:15px}.mark{width:32px;height:32px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.metric strong{overflow-wrap:anywhere;font-size:clamp(20px,2.3vw,28px)}
 </style></head>
 <body>
 <header><div class="brand"><span class="mark" aria-hidden="true">▥</span><div>Planning Toolkit Lite<small>PROJECT CONTROLS</small></div></div><span class="local"><span class="dot"></span> Local processing</span></header>
@@ -37,14 +39,14 @@ const project = a => clean(a.proj_id);
 const key = (p,c) => JSON.stringify([p,c]);
 const validDate = v => clean(v) || null;
 function parseXER(raw) {
-  const tables = Object.create(null);
+  const tables = Object.create(null), tableFields = Object.create(null);
   let table = null, fields = null;
   for (const original of String(raw).replace(/^\uFEFF/, '').split(/\r\n|\n|\r/)) {
     const [tag,...cells] = original.split('\t');
     if (tag === '%T') {
       table = upper(cells[0]); fields = null;
       if (table) tables[table] ??= [];
-    } else if (tag === '%F' && table) fields = cells.map(clean);
+    } else if (tag === '%F' && table) { fields = cells.map(clean); tableFields[table] = fields; }
     else if (tag === '%R' && table && fields) {
       const row = Object.create(null);
       fields.forEach((f,i) => { if(f) row[f] = cells[i] ?? ''; });
@@ -53,13 +55,13 @@ function parseXER(raw) {
   }
   if (!tables.TASK?.length) throw new Error('No TASK rows found. Select an exported Primavera P6 XER containing activities.');
   if (!tables.TASK.some(a => clean(a.task_id))) throw new Error('TASK records have no task_id field.');
-  return { activities: tables.TASK, relationships: tables.TASKPRED ?? [], projects: tables.PROJECT ?? [], hasRelationships: !!tables.TASKPRED };
+  return { activities: tables.TASK, relationships: tables.TASKPRED ?? [], projects: tables.PROJECT ?? [], hasRelationships: !!tables.TASKPRED, assignments: tables.TASKRSRC ?? [], hasAssignments: !!tables.TASKRSRC, assignmentFields: tableFields.TASKRSRC ?? [] };
 }
 function selectProject(data, selected='') {
   const activities = selected ? data.activities.filter(a => project(a) === selected) : data.activities;
   const ids = new Set(activities.map(id));
   // Keep external ties if present; they are reported separately, not silently rejected.
-  return {...data, activities, relationships: data.relationships.filter(r =>
+  return {...data, activities, assignments: (data.assignments ?? []).filter(r => ids.has(clean(r.task_id))), relationships: data.relationships.filter(r =>
     ids.has(clean(r.task_id)) || ids.has(clean(r.pred_task_id)))};
 }
 function audit(data, options={}) {
@@ -132,12 +134,21 @@ function audit(data, options={}) {
     for(const s of adjacency.get(k)||[]) {indegree.set(s,indegree.get(s)-1); if(indegree.get(s)===0) queue.push(s);}
   }
   const count=t=>issues.filter(i=>i.type===t).length;
+  const rate=(n,d)=>d>0?100*n/d:null;
+  const predEligible=active.filter(a=>!startMilestone(a)).length;
+  const succEligible=active.filter(a=>!finishMilestone(a)).length;
+  const positiveLag=data.relationships.filter(r=>num(r.lag_hr_cnt)>0).length;
+  const negativeLag=data.relationships.filter(r=>num(r.lag_hr_cnt)<0).length;
+  const nonFS=data.relationships.filter(r=>['PR_SS','PR_FF','PR_SF','SS','FF','SF'].includes(upper(r.pred_type))).length;
   const eligible=active.length;
   return {issues, linkIssues, summary:{activities:data.activities.length, open:eligible, complete:data.activities.length-eligible,
     relationships:data.relationships.length, critical:active.filter(a=>num(a.total_float_hr_cnt)!==null&&num(a.total_float_hr_cnt)<=0).length,
     negativeFloat:count('Negative float'), highFloat:count('High float'), highFloatRate:eligible?100*count('High float')/eligible:0,
     missingPred:data.hasRelationships?count('Missing predecessor'):null, missingSucc:data.hasRelationships?count('Missing successor'):null,
-    mandatory:count('Mandatory constraint'), longDuration:count('Long remaining duration'), cycleBlocked:allIds.size-processed}};
+    mandatory:count('Mandatory constraint'), longDuration:count('Long remaining duration'), cycleBlocked:allIds.size-processed,
+    predEligible,succEligible, missingPredRate:data.hasRelationships?rate(count('Missing predecessor'),predEligible):null,
+    missingSuccRate:data.hasRelationships?rate(count('Missing successor'),succEligible):null,
+    missingFloat:count('Missing float'), positiveLag, negativeLag, nonFS, nonFSRate:data.hasRelationships?rate(nonFS,data.relationships.length):null}};
 }
 function compare(before, after) {
   // Intended for two exports of one project; project internal IDs can change after import.
@@ -181,6 +192,77 @@ function toCSV(rows, columns) {
   return '\uFEFF'+[columns.map(cell).join(','),...rows.map(r=>columns.map(c=>cell(r[c])).join(','))].join('\r\n');
 }
 
+// Compare internal relationships by activity code, never by P6 database IDs.
+// Duplicate pair/type records are ambiguous and excluded rather than guessed.
+function compareRelationships(before, after) {
+  if(!before.hasRelationships || !after.hasRelationships) return {available:false, rows:[], skippedExternal:0, ambiguous:0, unknownLag:0};
+  const relIndex=data=>{
+    const byId=new Map(data.activities.map(a=>[id(a),a]));
+    const links=new Map(), dup=new Set();let external=0,unknown=0;
+    for(const r of data.relationships) {
+      const p=byId.get(clean(r.pred_task_id)),s=byId.get(clean(r.task_id));
+      const type=upper(r.pred_type).replace(/^PR_/,'');
+      if(!p||!s){external++;continue;}
+      if(!['FS','SS','FF','SF'].includes(type)){unknown++;continue;}
+      const k=JSON.stringify([code(p),code(s),type]);
+      if(links.has(k))dup.add(k);
+      links.set(k,{code:code(p)+' → '+code(s),name:clean(p.task_name)+' → '+clean(s.task_name),type,lag:num(r.lag_hr_cnt)});
+    }
+    return {links,dup,external,unknown};
+  };
+  const a=relIndex(before),b=relIndex(after),rows=[];
+  let ambiguous=0,unknownLag=0;
+  for(const k of new Set([...a.links.keys(),...b.links.keys()])) {
+    if(a.dup.has(k)||b.dup.has(k)){ambiguous++;continue;}
+    const x=a.links.get(k),y=b.links.get(k),link=y||x;
+    const common={code:link.code,name:link.name,field:'Relationship '+link.type+' (lag h)'};
+    if(!x || !y) rows.push({...common,change:y?'Link added':'Link removed',before:x?(x.lag??'Present (lag unknown)'):'Absent',after:y?(y.lag??'Present (lag unknown)'):'Absent'});
+    else if(x.lag===null||y.lag===null)unknownLag++;
+    else if(x.lag!==y.lag)rows.push({...common,change:'Lag modified',before:x.lag,after:y.lag});
+  }
+  return {available:true,rows,skippedExternal:a.external+b.external,ambiguous,unknownLag,unknownType:a.unknown+b.unknown};
+}
+
+// Aggregate assignment costs per activity; never aggregate heterogeneous resource units.
+// Unknown numeric values are not treated as zero. Explicitly absent assignment rows
+// have zero totals only when the assignment table and required columns are present.
+function compareCosts(before, after) {
+  const required=['task_id','target_cost','act_reg_cost','act_ot_cost','remain_cost'];
+  if([before,after].some(d=>!d.hasAssignments||!required.every(f=>d.assignmentFields.includes(f)))) {
+    return {available:false,rows:[],unknownActivities:0};
+  }
+  const costs=data=>{
+    const byId=new Map(data.activities.map(a=>[id(a),code(a)]));
+    const byCode=new Map(data.activities.map(a=>[code(a),{name:clean(a.task_name),budget:0,actual:0,remaining:0,known:true}]));
+    for(const r of data.assignments) {
+      const v=byCode.get(byId.get(clean(r.task_id)));
+      if(!v)continue;
+      const values=['target_cost','act_reg_cost','act_ot_cost','remain_cost'].map(f=>num(r[f]));
+      if(values.some(n=>n===null)){v.known=false;continue;}
+      v.budget+=values[0];v.actual+=values[1]+values[2];v.remaining+=values[3];
+    }
+    return byCode;
+  };
+  const a=costs(before),b=costs(after),rows=[];
+  let unknownActivities=0;
+  const empty={budget:0,actual:0,remaining:0,known:true};
+  const round=n=>Math.round((n+Number.EPSILON)*100)/100;
+  const totals=map=>{
+    const v=[...map.values()];
+    if(v.some(a=>!a.known))return null;
+    return {budget:round(v.reduce((s,a)=>s+a.budget,0)),actual:round(v.reduce((s,a)=>s+a.actual,0)),remaining:round(v.reduce((s,a)=>s+a.remaining,0))};
+  };
+  for(const k of new Set([...a.keys(),...b.keys()])) {
+    const x=a.get(k)||empty,y=b.get(k)||empty;
+    if(!x.known||!y.known){unknownActivities++;continue;}
+    for(const [f,label] of [['budget','Assignment budget cost'],['actual','Assignment actual cost'],['remaining','Assignment remaining cost']]) {
+      const old=round(x[f]),cur=round(y[f]);
+      if(old!==cur)rows.push({code:k,name:y.name??x.name,change:'Cost modified',field:label,before:old,after:cur});
+    }
+  }
+  return {available:true,rows,unknownActivities,beforeTotals:totals(a),afterTotals:totals(b)};
+}
+
 const demoXER = [
   'ERMHDR\t23.12\t2026-12-26\tDemo',
   '%T\tPROJECT','%F\tproj_id\tproj_short_name','%R\t100\tDEMO-WATER',
@@ -193,16 +275,21 @@ const demoXER = [
   '%R\t6\t100\tA150\tPrepare handover documents\tTT_Task\tTK_NotStart\t40\t480\t0\t\t2027-03-05\t2027-03-20',
   '%R\t7\t100\tM190\tProject completion\tTT_FinMile\tTK_NotStart\t0\t0\t0\t\t2027-03-21\t2027-03-21',
   '%T\tTASKPRED','%F\ttask_id\tpred_task_id\tpred_type\tlag_hr_cnt',
-  '%R\t2\t1\tPR_FS\t0','%R\t3\t2\tPR_FS\t0','%R\t4\t3\tPR_FS\t0','%R\t5\t4\tPR_FS\t0','%R\t7\t5\tPR_FS\t0','%R\t7\t6\tPR_FS\t0','%E'
+  '%R\t2\t1\tPR_FS\t0','%R\t3\t2\tPR_FS\t0','%R\t4\t3\tPR_FS\t0','%R\t5\t4\tPR_FS\t0','%R\t7\t5\tPR_FS\t0','%R\t7\t6\tPR_FS\t0',
+  '%T\tTASKRSRC','%F\ttask_id\tproj_id\ttarget_cost\tact_reg_cost\tact_ot_cost\tremain_cost',
+  '%R\t3\t100\t100000\t35000\t0\t65000','%R\t4\t100\t240000\t0\t0\t240000','%E'
 ].join('\n');
-const updatedDemoXER = demoXER.replace('240\t0\t35','176\t0\t55').replace('400\t-16\t0','400\t-8\t0').replace('2027-01-26\t2027-03-10','2027-01-20\t2027-03-15');
+const updatedDemoXER = demoXER.replace('240\t0\t35','176\t0\t55').replace('400\t-16\t0','400\t-8\t0').replace('2027-01-26\t2027-03-10','2027-01-20\t2027-03-15')
+  .replace('%R\t4\t3\tPR_FS\t0','%R\t4\t3\tPR_FS\t8')
+  .replace('%R\t7\t6\tPR_FS\t0','%R\t7\t6\tPR_FS\t0\n%R\t6\t3\tPR_SS\t0')
+  .replace('100000\t35000\t0\t65000','100000\t55000\t0\t45000');
 
 const $=id=>document.getElementById(id);
 const state={mode:'audit',current:null,reference:null,rows:[],linkRows:[],page:0,columns:[],ready:false};
 const pageSize=100;
 const auditFields=['code','name','project','type','severity','detail'];
-const compareFields=['code','name','change','field','before','after'];
-const headings={code:'Activity ID',name:'Activity name',project:'Project ID',type:'Finding',severity:'Severity',detail:'Details',change:'Change',field:'Field',before:'Reference',after:'Current'};
+const compareFields=['code','name','change','field','before','after','delta'];
+const headings={code:'Activity ID',name:'Activity name',project:'Project ID',type:'Finding',severity:'Severity',detail:'Details',change:'Change',field:'Field',before:'Reference',after:'Current',delta:'Difference'};
 function node(tag,value,klass){const el=document.createElement(tag);el.textContent=String(value??'');if(klass)el.className=klass;return el;}
 function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error);}
 function clearResults(){
@@ -259,15 +346,17 @@ function run(){
     if(!state.current)throw new Error('Select the current XER file first.');
     const current=selectProject(state.current,$('currentProject').value);
     const fmt=n=>n===null?'N/A':n;
+    const pct=n=>n===null?'N/A':n.toFixed(1)+'%';
+    const money=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:2,minimumFractionDigits:2}).format(n);
     if(state.mode==='audit'){
       const inputIds=['hours','float','duration'];
       if(inputIds.some(id=>$(id).value.trim()===''||!$(id).checkValidity()))throw new Error('Enter valid threshold values.');
       const res=audit(current,{hoursPerDay:$('hours').value,floatDays:$('float').value,durationDays:$('duration').value});
       const s=res.summary;
       state.rows=res.issues;state.linkRows=res.linkIssues;state.columns=auditFields;
-      metrics([['Activities',s.activities],['Open activities',s.open],['Completed',s.complete],['Float ≤ 0 (open)',s.critical],['Negative float',s.negativeFloat],['High float',s.highFloat],['High float rate',s.highFloatRate.toFixed(1)+'%'],['Missing predecessors',fmt(s.missingPred)],['Missing successors',fmt(s.missingSucc)],['Mandatory constraint findings',s.mandatory],['Long remaining duration',s.longDuration],['Cycle-blocked activities',s.cycleBlocked]]);
+      metrics([['Activities',s.activities],['Open activities',s.open],['Completed',s.complete],['Float ≤ 0 (open)',s.critical],['Negative float',s.negativeFloat],['High float',s.highFloat],['High float rate',s.highFloatRate.toFixed(1)+'%'],['Missing predecessors',fmt(s.missingPred)],['Missing successors',fmt(s.missingSucc)],['Mandatory constraint findings',s.mandatory],['Long remaining duration',s.longDuration],['Cycle-blocked activities',s.cycleBlocked],['Missing predecessor rate',pct(s.missingPredRate)],['Missing successor rate',pct(s.missingSuccRate)],['Positive lag links',s.positiveLag],['Negative lag links',s.negativeLag],['Non-FS rate',pct(s.nonFSRate)],['Missing float',s.missingFloat]]);
       $('tableTitle').textContent='Activity findings';
-      $('notes').textContent='Thresholds use the selected hours/day, not individual P6 calendars. Most checks cover incomplete activities. External or missing link endpoints are flagged separately. '+(current.hasRelationships?'':'TASKPRED was absent; open-end checks are unavailable. ')+'Cycle-blocked records can include downstream activities.';
+      $('notes').textContent='Thresholds use the selected hours/day, not individual P6 calendars. Most checks cover incomplete activities. External or missing link endpoints are flagged separately. '+(current.hasRelationships?'':'TASKPRED was absent; open-end checks are unavailable. ')+'Cycle-blocked records can include downstream activities. Open-end rates exclude the applicable start/finish milestones; high-float rate uses all open activities; non-FS uses all recorded links (including external endpoints).';
       $('linksPanel').hidden=false;
       $('linksBody').replaceChildren(...state.linkRows.slice(0,100).map(r=>{
         const tr=node('tr','');for(const f of ['predecessor','successor','type','issue'])tr.append(node('td',r[f]));return tr;
@@ -279,17 +368,25 @@ function run(){
       if(!state.reference)throw new Error('Select the reference XER file as well.');
       const before=selectProject(state.reference,$('referenceProject').value);
       if(new Set(current.activities.map(a=>a.proj_id)).size>1||new Set(before.activities.map(a=>a.proj_id)).size>1)throw new Error('Select one project in each file before comparing.');
-      state.rows=compare(before,current);state.columns=compareFields;
-      const distinct=kind=>new Set(state.rows.filter(r=>r.change===kind).map(r=>r.code)).size;
-      metrics([['Reference activities',before.activities.length],['Current activities',current.activities.length],['Added',distinct('Added')],['Removed',distinct('Removed')],['Modified',distinct('Modified')],['Field changes',state.rows.filter(r=>r.change==='Modified').length]]);
-      $('notes').textContent='Activities are matched by activity code across the two selected schedules. Only supported TASK fields are compared; resources, costs, WBS, calendars and network changes are not compared.';
-      $('tableTitle').textContent='Schedule changes';$('linksPanel').hidden=true;
+      const activityRows=compare(before,current), rel=compareRelationships(before,current), costs=compareCosts(before,current);
+      state.rows=[...activityRows,...rel.rows,...costs.rows].map(r=>({...r,delta:typeof r.before==='number'&&typeof r.after==='number'?Number((r.after-r.before).toFixed(6)):''}));state.columns=compareFields;
+      const distinct=kind=>new Set(activityRows.filter(r=>r.change===kind).map(r=>r.code)).size;
+      const cards=[['Reference activities',before.activities.length],['Current activities',current.activities.length],['Added activities',distinct('Added')],['Removed activities',distinct('Removed')],['Modified activities',distinct('Modified')],['Activity field changes',activityRows.filter(r=>r.change==='Modified').length],
+        ['Links added',rel.available?rel.rows.filter(r=>r.change==='Link added').length:'N/A'],['Links removed',rel.available?rel.rows.filter(r=>r.change==='Link removed').length:'N/A'],['Lag changes',rel.available?rel.rows.filter(r=>r.change==='Lag modified').length:'N/A'],['Cost field changes',costs.available?costs.rows.length:'N/A']];
+      if(costs.available && costs.beforeTotals && costs.afterTotals){
+        cards.push(['Reference actual cost',money(costs.beforeTotals.actual)],['Current actual cost',money(costs.afterTotals.actual)],['Actual cost change',money(costs.afterTotals.actual-costs.beforeTotals.actual)]);
+      }
+      metrics(cards);
+      const linkNote=rel.available?' Relationship comparison excludes '+rel.skippedExternal+' external endpoint record(s), '+rel.unknownType+' unknown type(s), '+rel.ambiguous+' ambiguous link key(s) and '+rel.unknownLag+' existing links with unknown lag.':' Relationship comparison unavailable: TASKPRED missing in one or both exports.';
+      const costNote=costs.available?' Assignment costs use TASKRSRC budget, actual regular + overtime, and remaining cost, rounded to two decimals. '+costs.unknownActivities+' activity pair(s) excluded due to missing or invalid amounts. Check both exports use the same currency and scope. Assignment costs are not certified invoice values.':' Cost comparison unavailable: required TASKRSRC table/columns missing.';
+      $('notes').textContent='Activities are matched by activity code. Relationships are matched by predecessor, successor and type. WBS, calendars and resource quantities are not compared.'+linkNote+costNote;
+      $('tableTitle').textContent='Schedule, relationship and cost changes';$('linksPanel').hidden=true;
     }
     state.ready=true;$('results').hidden=false;$('export').disabled=!state.rows.length;
     $('search').value='';$('filter').replaceChildren(new Option('All findings',''));
     const f=state.mode==='audit'?'type':'change';
     for(const v of [...new Set(state.rows.map(r=>r[f]))].sort())$('filter').append(new Option(v,v));
-    state.page=0;render();status('Review complete. '+state.rows.length+' activity-level finding(s).');
+    state.page=0;render();status('Review complete. '+state.rows.length+' finding(s) in the main table.');
   }catch(err){status(err.message,true);clearResults();}
 }
 function render(){

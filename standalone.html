@@ -1,19 +1,21 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Planning Toolkit Lite — Project Controls</title><meta name="description" content="Local Primavera XER schedule health checks and update comparisons.">
 <style>:root{font:15px/1.55 system-ui,-apple-system,sans-serif;color:#182a39;background:#f2f5f7;--navy:#153246;--teal:#087c78;--line:#dce4e9}
 *{box-sizing:border-box}body{margin:0}header{display:flex;align-items:center;justify-content:space-between;padding:18px clamp(18px,5vw,72px);background:var(--navy);color:white}.brand{display:flex;align-items:center;gap:13px;font-weight:750;font-size:18px;letter-spacing:-.3px}.brand small{display:block;font-size:9px;letter-spacing:1.8px;color:#b4d4df}.mark{display:grid;place-items:center;width:40px;height:40px;background:#0b8f8a;border-radius:10px;font-size:27px}.local{font-size:12px;color:#d9e9e9;white-space:nowrap}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#53d6a6;margin-right:6px}main{max-width:1300px;margin:auto;padding:28px clamp(14px,4vw,48px) 40px}.intro{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:25px}h1{font-size:clamp(26px,4vw,39px);letter-spacing:-1.4px;line-height:1.15;margin:0 0 6px}h2{font-size:19px;margin:0 0 12px}p{margin:0;color:#536776}nav{display:flex;gap:16px;border-bottom:1px solid var(--line);margin-bottom:18px}button{font:inherit;font-weight:650;padding:10px 17px;border-radius:7px;border:1px solid transparent;background:var(--teal);color:white;cursor:pointer}button:hover{filter:brightness(.94)}button:disabled{opacity:.42;cursor:not-allowed}.secondary{background:white;color:#1b5363;border-color:#c5d6dd}.tab{border-radius:0;background:transparent;color:#546c7a;border-bottom:3px solid transparent;padding:12px 4px}.tab.active{color:var(--teal);border-bottom-color:var(--teal)}.panel{padding:22px;background:white;border:1px solid var(--line);border-radius:12px;margin-bottom:18px}.files{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.upload,.selectwrap{padding:13px;display:grid;gap:7px;border:1px solid var(--line);border-radius:8px}.upload span,.selectwrap span,label{font-size:13px;font-weight:650}.upload small{font-weight:400;color:#627783;overflow-wrap:anywhere}input,select{width:100%;min-width:0;color:#203b49;border:1px solid #cbd7dd;border-radius:7px;background:white;padding:9px;font:inherit}input[type=file]{font-size:12px;max-width:100%;padding:6px}input[type=file]::file-selector-button{border:0;background:#e8f2f2;color:#05635e;padding:7px;border-radius:4px;margin-right:8px;cursor:pointer}#thresholds{display:flex;gap:14px;flex-wrap:wrap;margin:20px 0}#thresholds label{display:grid;gap:5px;flex:1;min-width:120px;max-width:220px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 10px}#status{font-size:13px}.error{color:#ad2929!important}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}.metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}.metric span{display:block;font-size:12px;color:#536776}.metric strong{display:block;font-size:28px;letter-spacing:-.7px;margin-top:4px;font-variant-numeric:tabular-nums}.notice{padding:14px 16px;background:#e6f3f3;color:#23585b;border-radius:8px;margin:0 0 18px;font-size:13px}.tablehead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.tablehead h2{margin:0}.filter{display:flex;gap:8px;flex:0 1 470px}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:640px;text-align:left;font-size:13px}th{background:#eef3f5;color:#435966;font-size:12px}th,td{padding:12px 9px;border-bottom:1px solid #e8edf0;vertical-align:top}td:first-child{font-weight:650;color:#194e5b}td{overflow-wrap:anywhere}.pill{display:inline-block;border-radius:5px;padding:2px 7px;background:#eaf1f5;color:#3f5e71;font-size:12px}.pill.error{background:#fbe7e5}.pill.warning{background:#fff0d1;color:#835607}.pagination{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-size:13px}.pagination button{padding:6px 12px}.footnote{font-size:12px;margin-top:10px}footer{text-align:center;color:#697d88;font-size:12px;padding:20px} [hidden]{display:none!important}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #69bbb5;outline-offset:2px}@media(max-width:650px){.intro,.tablehead{align-items:stretch;flex-direction:column}.filter{flex:auto;flex-direction:column}.panel{padding:14px}.local{font-size:10px}.brand{font-size:15px}.mark{width:32px;height:32px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .metric strong{overflow-wrap:anywhere;font-size:clamp(20px,2.3vw,28px)}
 nav{flex-wrap:wrap;gap:4px 18px}.performance-inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0}.performance-inputs label{display:grid;gap:6px}textarea{display:block;width:100%;min-height:130px;resize:vertical;margin-top:6px;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:#203b49;padding:12px;border-radius:7px;border:1px solid #cbd7dd}textarea:focus-visible{outline:3px solid #69bbb5;outline-offset:2px}.report-heading{display:flex;justify-content:space-between;align-items:center;margin:20px 0 12px}.report-heading h2{margin:0}.report-heading span{font-size:13px;color:#536776}.chart-legend{display:flex;flex-wrap:wrap;gap:12px 20px;font-size:12px;color:#536776;margin-bottom:10px}.chart-legend span:before{content:'';display:inline-block;margin-right:6px;border-top:3px solid;vertical-align:middle;width:20px}.legend-pv:before{color:#3266a0}.legend-ev:before{color:#0b866c}.legend-ac:before{color:#b35e2b}.chart-panel canvas{display:block;width:100%;height:270px}.chart-panel{overflow:hidden}.evm-negative{color:#a62929!important}.evm-positive{color:#087c78!important}#evmStatus{font-size:13px}#evmBody td,#evmHead th{white-space:nowrap;text-align:right}#evmBody td:first-child,#evmHead th:first-child{text-align:left}
+.gantt-toggle{display:inline-flex;align-items:center;gap:8px;padding:6px}.gantt-toggle input{width:auto}.gantt-grid{min-width:720px}.gantt-axis-row,.gantt-row{display:grid;grid-template-columns:175px minmax(390px,1fr) 100px;gap:10px;align-items:center}.gantt-axis-row{font-size:12px;background:#eef3f5;padding:9px 7px;color:#435966}.gantt-axis-row #ganttAxis{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;font-size:10px;gap:4px}.gantt-row{padding:9px 7px;border-bottom:1px solid #e8edf0;font-size:12px;min-height:55px}.gantt-label strong{display:block;font-size:12px;color:#194e5b}.gantt-label span{display:block;overflow-wrap:anywhere;color:#536776}.gantt-track{position:relative;height:38px;background:repeating-linear-gradient(90deg,#edf2f5 0,#edf2f5 1px,transparent 1px,transparent 25%);border-bottom:1px solid #e8edf0}.gantt-bar{position:absolute;height:11px;border-radius:3px;min-width:2px;top:6px;background:#3266a0}.gantt-bar.current{top:22px;background:#0b866c}.gantt-bar.milestone{width:9px!important;height:9px;transform:translateX(-50%) rotate(45deg);border-radius:1px}.gantt-delta{text-align:right;font-variant-numeric:tabular-nums}.risk-inputs{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}#logicMetrics,#riskMetrics{margin-top:15px}#riskStatus,#logicNote{font-size:13px}.histogram{display:flex;align-items:flex-end;gap:3px;min-width:480px;height:180px;padding:4px 0 0}.hist-bin{flex:1;min-width:0;display:grid;grid-template-rows:150px auto;gap:3px}.hist-track{height:150px;display:flex;align-items:flex-end;justify-content:center;background:#f2f5f7;border-bottom:1px solid #cdd9dd}.hist-bar{width:75%;min-height:0;background:#0b866c;border-radius:3px 3px 0 0;position:relative}.hist-bar span{display:block;position:absolute;top:-17px;width:100%;font-size:10px;text-align:center;color:#395565}.hist-label{font-size:10px;color:#536776;text-align:center;font-variant-numeric:tabular-nums}.resource-unknown{color:#71818b}#resourceBody td:not(:first-child){white-space:nowrap}
 </style></head>
 <body>
 <header><div class="brand"><span class="mark" aria-hidden="true">▥</span><div>Planning Toolkit Lite<small>PROJECT CONTROLS</small></div></div><span class="local"><span class="dot"></span> Local processing</span></header>
 <main>
 <section class="intro"><div><h1 id="pageTitle">Schedule review</h1><p id="pageDescription">Review Primavera P6 XER exports and compare schedule updates.</p></div><button id="demo" class="secondary">Load sample project</button></section>
-<nav aria-label="Review mode"><button class="tab active" id="auditTab" aria-selected="true">Health check</button><button class="tab" id="compareTab" aria-selected="false">Compare updates</button><button class="tab" id="performanceTab" aria-selected="false">Cost &amp; EVM</button></nav>
-<section id="scheduleInputs" class="panel"><div class="files"><label class="upload"><span>Current schedule</span><input id="currentFile" type="file" accept=".xer,.txt"><small id="currentName">No XER selected</small></label><label id="currentSelectWrap" class="selectwrap" hidden><span>Current project</span><select id="currentProject"></select></label><label id="referenceWrap" class="upload" hidden><span>Reference schedule</span><input id="referenceFile" type="file" accept=".xer,.txt"><small id="referenceName">No XER selected</small></label><label id="referenceSelectWrap" class="selectwrap" hidden><span>Reference project</span><select id="referenceProject"></select></label></div>
+<nav aria-label="Review mode"><button class="tab active" id="auditTab" aria-selected="true">Health check</button><button class="tab" id="compareTab" aria-selected="false">Compare updates</button><button class="tab" id="performanceTab" aria-selected="false">Cost &amp; EVM</button><button class="tab" id="timelineTab" aria-selected="false">Timeline &amp; logic</button><button class="tab" id="resourcesTab" aria-selected="false">Resources</button></nav>
+<section id="scheduleInputs" class="panel"><div class="files"><label class="upload"><span>Current schedule</span><input id="currentFile" type="file" accept=".xer,.txt"><small id="currentName">No XER selected</small></label><label id="currentSelectWrap" class="selectwrap" hidden><span>Current project</span><select id="currentProject"></select></label><label id="referenceWrap" class="upload" hidden><span>Reference schedule</span><input id="referenceFile" type="file" accept=".xer,.txt"><small id="referenceName">No XER selected</small><button type="button" id="clearReference" class="secondary">Clear reference</button></label><label id="referenceSelectWrap" class="selectwrap" hidden><span>Reference project</span><select id="referenceProject"></select></label></div>
 <div id="thresholds"><label>Hours / day<input id="hours" type="number" min="0.1" step="0.1" value="8"></label><label>High float (days)<input id="float" type="number" min="0" value="44"></label><label>Long duration (days)<input id="duration" type="number" min="0" value="44"></label></div>
 <div class="actions"><button id="run">Run review</button><button id="export" class="secondary" disabled>Export CSV</button><button id="exportLinks" class="secondary" hidden>Export relationship issues</button></div>
 <p id="status" role="status" aria-live="polite">Choose an XER file or load the fictional sample project.</p></section>
@@ -41,6 +43,30 @@ nav{flex-wrap:wrap;gap:4px 18px}.performance-inputs{display:grid;grid-template-c
     <div class="panel tablepanel"><h2>Monthly performance</h2><div class="tablewrap"><table><thead id="evmHead"></thead><tbody id="evmBody"></tbody></table></div><p class="footnote">Blank values in future periods mean not reported, not zero. Positive cost and schedule variances are favorable under standard EVM conventions. Cash variance = planned paid − actual paid.</p></div>
     <div class="panel"><h2>Forecast basis</h2><p>EAC = AC + (BAC − EV) / CPI; ETC = EAC − AC; VAC = BAC − EAC; TCPI (to BAC) = (BAC − EV) / (BAC − AC). This is a trend-based estimate, not a contractual forecast. EVM uses earned budget value, not invoiced payments.</p></div>
   </section>
+</section>
+<section id="timelinePanel" hidden>
+  <div id="timelineMetrics" class="metrics"></div><p class="notice" id="timelineNote"></p>
+  <div class="panel"><div class="tablehead"><h2>Interactive timeline</h2><div class="filter"><input id="ganttSearch" type="search" placeholder="Search activity" aria-label="Search timeline"><select id="ganttFilter" aria-label="Filter date variance"><option value="">All activities</option><option value="late">Late finish</option><option value="early">Early finish</option><option value="unmatched">Not comparable</option></select></div></div>
+    <div class="actions"><button id="timelineExport" class="secondary">Export date variance CSV</button><label class="gantt-toggle"><input id="ganttBaseline" type="checkbox" checked> Show reference bars</label></div>
+    <div class="chart-legend"><span class="legend-pv">Reference target</span><span class="legend-ev">Current date fields</span></div>
+    <div class="tablewrap"><div class="gantt-grid"><div class="gantt-axis-row"><strong>Activity</strong><div id="ganttAxis"></div><strong>Finish Δ (days)</strong></div><div id="ganttRows"></div></div></div>
+    <p class="pagination"><button id="ganttPrev" class="secondary">Previous</button><span id="ganttPage"></span><button id="ganttNext" class="secondary">Next</button></p>
+  </div>
+  <div class="panel"><div class="tablehead"><h2>Logic-only critical path model</h2><button id="logicExport" class="secondary" disabled>Export CPM CSV</button></div><p id="logicNote" role="status"></p><div class="metrics" id="logicMetrics"></div><div class="tablewrap" id="logicTableWrap" hidden><table><thead><tr><th>Activity</th><th>Name</th><th>Duration (h)</th><th>Early start (h)</th><th>Early finish (h)</th><th>Late start (h)</th><th>Late finish (h)</th><th>Float (h)</th><th>Critical</th></tr></thead><tbody id="logicBody"></tbody></table></div></div>
+  <div class="panel" id="riskPanel" hidden>
+    <h2>Monte Carlo duration risk</h2><p>Apply independent triangular duration multipliers to each remaining activity. Fixed lags and the simplified network stay unchanged.</p>
+    <div class="performance-inputs risk-inputs">
+      <label>Optimistic factor<input id="riskLow" type="number" min="0" max="10" step="0.05" value="0.8"></label><label>Most likely factor<input id="riskMode" type="number" min="0" max="10" step="0.05" value="1"></label><label>Pessimistic factor<input id="riskHigh" type="number" min="0" max="10" step="0.05" value="1.5"></label>
+      <label>Simulations<input id="riskIterations" type="number" min="100" max="10000" step="100" value="1000"></label><label>Random seed<input id="riskSeed" type="number" min="0" max="4294967295" step="1" value="42"></label><label>Hours / day<input id="riskHoursDay" type="number" min="0.1" step="0.1" value="8"></label><label>Target duration (days, optional)<input id="riskTarget" type="number" min="0" step="any" placeholder="e.g. 90"></label>
+    </div><div class="actions"><button id="riskRun">Run risk simulation</button><button id="riskExport" class="secondary" disabled>Export distribution CSV</button></div>
+    <p id="riskStatus" role="status" aria-live="polite">Run a simulation to calculate duration percentiles.</p>
+    <div id="riskMetrics" class="metrics"></div><div id="riskDistribution" hidden><h3>Duration distribution (days)</h3><div class="tablewrap"><div class="histogram" id="riskBins"></div></div><p class="footnote">Percentiles are conditional on the input assumptions; independent factors do not capture correlated risks, calendars, resource limits or actual completion dates.</p></div>
+  </div>
+</section>
+<section id="resourcePanel" hidden>
+  <div id="resourceMetrics" class="metrics"></div><p id="resourceNote" class="notice"></p>
+  <div class="panel"><div class="tablehead"><h2>Resource assignment totals</h2><div class="filter"><input id="resourceSearch" type="search" placeholder="Search resource code or name" aria-label="Search resources"><button id="resourceExport" class="secondary" disabled>Export CSV</button></div></div>
+  <div class="tablewrap"><table><thead id="resourceHead"></thead><tbody id="resourceBody"></tbody></table></div><p class="pagination"><button id="resourcePrev" class="secondary">Previous</button><span id="resourcePage"></span><button id="resourceNext" class="secondary">Next</button></p></div>
 </section></main><footer>Independent open-source utility · Not affiliated with Oracle or Primavera · Review findings before taking schedule actions.</footer>
 <script type="module">
 /**
@@ -76,7 +102,7 @@ function parseXER(raw) {
   }
   if (!tables.TASK?.length) throw new Error('No TASK rows found. Select an exported Primavera P6 XER containing activities.');
   if (!tables.TASK.some(a => clean(a.task_id))) throw new Error('TASK records have no task_id field.');
-  return { activities: tables.TASK, relationships: tables.TASKPRED ?? [], projects: tables.PROJECT ?? [], hasRelationships: !!tables.TASKPRED, assignments: tables.TASKRSRC ?? [], hasAssignments: !!tables.TASKRSRC, assignmentFields: tableFields.TASKRSRC ?? [] };
+  return { activities: tables.TASK, relationships: tables.TASKPRED ?? [], projects: tables.PROJECT ?? [], hasRelationships: !!tables.TASKPRED, assignments: tables.TASKRSRC ?? [], hasAssignments: !!tables.TASKRSRC, assignmentFields: tableFields.TASKRSRC ?? [], resources: tables.RSRC ?? [], hasResources: !!tables.RSRC };
 }
 function selectProject(data, selected='') {
   const activities = selected ? data.activities.filter(a => project(a) === selected) : data.activities;
@@ -297,13 +323,14 @@ const demoXER = [
   '%R\t7\t100\tM190\tProject completion\tTT_FinMile\tTK_NotStart\t0\t0\t0\t\t2027-03-21\t2027-03-21',
   '%T\tTASKPRED','%F\ttask_id\tpred_task_id\tpred_type\tlag_hr_cnt',
   '%R\t2\t1\tPR_FS\t0','%R\t3\t2\tPR_FS\t0','%R\t4\t3\tPR_FS\t0','%R\t5\t4\tPR_FS\t0','%R\t7\t5\tPR_FS\t0','%R\t7\t6\tPR_FS\t0',
-  '%T\tTASKRSRC','%F\ttask_id\tproj_id\ttarget_cost\tact_reg_cost\tact_ot_cost\tremain_cost',
-  '%R\t3\t100\t100000\t35000\t0\t65000','%R\t4\t100\t240000\t0\t0\t240000','%E'
+  '%T\tRSRC','%F\trsrc_id\trsrc_short_name\trsrc_name\trsrc_type','%R\t501\tEXC\tExcavation equipment\tRT_Equip','%R\t502\tPIPE\tWater pipeline\tRT_Mat',
+  '%T\tTASKRSRC','%F\ttask_id\tproj_id\ttarget_cost\tact_reg_cost\tact_ot_cost\tremain_cost\trsrc_id\ttarget_qty\tact_reg_qty\tact_ot_qty\tremain_qty',
+  '%R\t3\t100\t100000\t35000\t0\t65000\t501\t1000\t350\t0\t650','%R\t4\t100\t240000\t0\t0\t240000\t502\t800\t0\t0\t800','%E'
 ].join('\n');
 const updatedDemoXER = demoXER.replace('240\t0\t35','176\t0\t55').replace('400\t-16\t0','400\t-8\t0').replace('2027-01-26\t2027-03-10','2027-01-20\t2027-03-15')
   .replace('%R\t4\t3\tPR_FS\t0','%R\t4\t3\tPR_FS\t8')
   .replace('%R\t7\t6\tPR_FS\t0','%R\t7\t6\tPR_FS\t0\n%R\t6\t3\tPR_SS\t0')
-  .replace('100000\t35000\t0\t65000','100000\t55000\t0\t45000');
+  .replace('100000\t35000\t0\t65000\t501\t1000\t350\t0\t650','100000\t55000\t0\t45000\t501\t1000\t550\t0\t450');
 
 /** Monthly performance calculations. Input values are period increments, not cumulatives. */
 const EVM_REQUIRED=['period','planned_value','earned_value','actual_cost'];
@@ -531,6 +558,307 @@ function initPerformanceUI(){
 }
 function showPerformanceUI(){evmDraw();}
 
+/** Independent schedule review models: date variance, logic-only CPM, and risk. */
+const analysisText=v=>String(v??'').trim();
+const analysisNum=v=>analysisText(v)!==''&&Number.isFinite(Number(v))?Number(v):null;
+const analysisCode=a=>analysisText(a.task_code)||analysisText(a.task_id);
+const analysisStatus=a=>analysisText(a.status_code).toUpperCase();
+const analysisMilestone=a=>['TT_MILE','TT_FINMILE'].includes(analysisText(a.task_type).toUpperCase());
+const analysisDay=86400000;
+function parseScheduleDate(value){
+  const m=/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?$/.exec(analysisText(value));
+  if(!m)return null;
+  const y=Number(m[1]),mo=Number(m[2]),d=Number(m[3]),h=Number(m[4]||0),mi=Number(m[5]||0),s=Number(m[6]||0);
+  if(y<1900||mo<1||mo>12||d<1||d>31||h>23||mi>59||s>59)return null;
+  const ts=Date.UTC(y,mo-1,d,h,mi,s),date=new Date(ts);
+  return date.getUTCFullYear()===y&&date.getUTCMonth()===mo-1&&date.getUTCDate()===d?ts:null;
+}
+function dateLabel(ts){return ts===null||ts===undefined?'':new Date(ts).toISOString().slice(0,10);}
+function datePair(a,startFields,endFields){
+  const pick=fields=>fields.map(f=>[f,parseScheduleDate(a[f])]).find(([,d])=>d!==null)||['',null];
+  const [startSource,start]=pick(startFields),[endSource,end]=pick(endFields);
+  if(start===null||end===null||end<start)return {start:null,end:null,source:'Incomplete or invalid dates'};
+  return {start,end,source:startSource+' / '+endSource};
+}
+function buildTimeline(current,reference=null){
+  const indexed=new Map();const seen=new Set();
+  if(reference)for(const a of reference.activities){
+    const code=analysisCode(a);
+    if(indexed.has(code))throw new Error('Reference contains duplicate activity code '+code+'. Select one project.');
+    indexed.set(code,a);
+  }
+  const rows=current.activities.map(a=>{
+    const code=analysisCode(a);
+    if(seen.has(code))throw new Error('Current export contains duplicate activity code '+code+'. Select one project.');
+    seen.add(code);
+    const ref=reference?indexed.get(code):a;
+    const baseline=ref?datePair(ref,['target_start_date'],['target_end_date']):{start:null,end:null,source:'No matching reference activity'};
+    const currentPair=datePair(a,['act_start_date','early_start_date','target_start_date'],['act_end_date','early_end_date','target_end_date']);
+    return {code,name:analysisText(a.task_name),status:analysisStatus(a).replace(/^TK_/,''),milestone:analysisMilestone(a),
+      baselineStart:baseline.start,baselineFinish:baseline.end,currentStart:currentPair.start,currentFinish:currentPair.end,
+      currentSource:currentPair.source,hasMatch:!!ref,startVariance:baseline.start!==null&&currentPair.start!==null?(currentPair.start-baseline.start)/analysisDay:null,
+      finishVariance:baseline.end!==null&&currentPair.end!==null?(currentPair.end-baseline.end)/analysisDay:null};
+  });
+  const valid=rows.filter(r=>r.finishVariance!==null),dates=rows.flatMap(r=>[r.baselineStart,r.baselineFinish,r.currentStart,r.currentFinish]).filter(n=>n!==null);
+  let min=null,max=null;for(const d of dates){min=min===null?d:Math.min(min,d);max=max===null?d:Math.max(max,d);}
+  let baselineMax=null,currentMax=null;for(const r of valid){baselineMax=baselineMax===null?r.baselineFinish:Math.max(baselineMax,r.baselineFinish);currentMax=currentMax===null?r.currentFinish:Math.max(currentMax,r.currentFinish);}
+  return {rows,min,max,summary:{activities:rows.length,comparable:valid.length,late:valid.filter(r=>r.finishVariance>0).length,
+    early:valid.filter(r=>r.finishVariance<0).length,unchanged:valid.filter(r=>r.finishVariance===0).length,
+    unmatched:reference?rows.filter(r=>!r.hasMatch).length:0,referenceOnly:reference?[...indexed.keys()].filter(k=>!seen.has(k)).length:0,
+    invalidDates:rows.filter(r=>r.currentStart===null||r.baselineStart===null).length,
+    matchedLatestFinishVariance:valid.length?(currentMax-baselineMax)/analysisDay:null}};
+}
+function networkOffset(edge,durations){
+  const p=durations[edge.p],s=durations[edge.s];
+  if(edge.type==='FS')return p+edge.lag;
+  if(edge.type==='SS')return edge.lag;
+  if(edge.type==='FF')return p-s+edge.lag;
+  return -s+edge.lag; // SF
+}
+function prepareLogicNetwork(data){
+  if(!data.hasRelationships)throw new Error('TASKPRED is missing; logic analysis is unavailable.');
+  const activities=data.activities,ids=new Map(),durations=[],nodes=[];
+  if(!activities.length)throw new Error('No activities selected.');
+  for(let i=0;i<activities.length;i++){
+    const a=activities[i],id=analysisText(a.task_id);
+    if(!id||ids.has(id))throw new Error('Missing or duplicate activity ID in selected network.');
+    ids.set(id,i);
+    const raw=analysisNum(a.remain_drtn_hr_cnt),completed=['TK_COMPLETE','COMPLETE','COMPLETED'].includes(analysisStatus(a));
+    const d=completed||analysisMilestone(a)?0:raw;
+    if(d===null||d<0)throw new Error('Invalid remaining duration for '+analysisCode(a)+'.');
+    durations.push(d);nodes.push({code:analysisCode(a),name:analysisText(a.task_name),duration:d,completed,milestone:analysisMilestone(a)});
+  }
+  const outgoing=nodes.map(()=>[]),indegree=new Int32Array(nodes.length);let skippedExternal=0,duplicates=0;
+  const seen=new Set();
+  for(const r of data.relationships){
+    const p=ids.get(analysisText(r.pred_task_id)),s=ids.get(analysisText(r.task_id));
+    if(p===undefined||s===undefined){skippedExternal++;continue;}
+    const type=analysisText(r.pred_type).toUpperCase().replace(/^PR_/,'');
+    if(!['FS','SS','FF','SF'].includes(type))throw new Error('Unsupported relationship type on '+nodes[p].code+' → '+nodes[s].code+'.');
+    const lag=analysisNum(r.lag_hr_cnt);
+    if(lag===null)throw new Error('Unknown lag on '+nodes[p].code+' → '+nodes[s].code+'.');
+    const k=JSON.stringify([p,s,type,lag]);
+    if(seen.has(k)){duplicates++;continue;}seen.add(k);
+    outgoing[p].push({p,s,type,lag});indegree[s]++;
+  }
+  const order=[];for(let i=0;i<nodes.length;i++)if(indegree[i]===0)order.push(i);
+  for(let k=0;k<order.length;k++)for(const e of outgoing[order[k]])if(--indegree[e.s]===0)order.push(e.s);
+  if(order.length!==nodes.length)throw new Error('Directed cycle detected. Resolve network loops before logic analysis.');
+  return {nodes,durations,outgoing,order,edgeCount:seen.size,skippedExternal,duplicates};
+}
+function networkForward(net,durations){
+  const starts=new Float64Array(net.nodes.length);let finish=0;
+  for(const p of net.order){
+    finish=Math.max(finish,starts[p]+durations[p]);
+    for(const e of net.outgoing[p])starts[e.s]=Math.max(starts[e.s],starts[p]+networkOffset(e,durations));
+  }
+  if(!Number.isFinite(finish))throw new Error('Logic duration exceeds supported numeric range.');
+  return {starts,finish};
+}
+function analyzeLogicCPM(net){
+  const {durations}=net,{starts,finish}=networkForward(net,durations),late=Float64Array.from(durations,d=>finish-d);
+  for(let k=net.order.length-1;k>=0;k--){
+    const p=net.order[k];for(const e of net.outgoing[p])late[p]=Math.min(late[p],late[e.s]-networkOffset(e,durations));
+  }
+  const rows=net.nodes.map((n,i)=>{
+    const raw=late[i]-starts[i],float=Math.abs(raw)<1e-7?0:raw;
+    return {...n,earlyStart:starts[i],earlyFinish:starts[i]+durations[i],lateStart:late[i],lateFinish:late[i]+durations[i],float,critical:float===0};
+  });
+  return {finish,rows,criticalOpen:rows.filter(r=>r.critical&&!r.completed).length,skippedExternal:net.skippedExternal,duplicates:net.duplicates};
+}
+function seededRandom(seed){
+  let a=seed>>>0;
+  return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
+}
+function triangularSample(a,m,b,rng){
+  if(a===b)return a;
+  const u=rng(),pivot=(m-a)/(b-a);
+  return u<pivot?a+Math.sqrt(u*(b-a)*(m-a)):b-Math.sqrt((1-u)*(b-a)*(b-m));
+}
+function simulateLogicRisk(net,options={}){
+  const iterations=Number(options.iterations??1000),low=Number(options.low??0.8),mode=Number(options.mode??1),high=Number(options.high??1.5),seed=Number(options.seed??42);
+  if(!Number.isInteger(iterations)||iterations<100||iterations>10000)throw new Error('Iterations must be an integer from 100 to 10,000.');
+  if(![low,mode,high].every(Number.isFinite)||low<0||low>mode||mode>high||high>10)throw new Error('Use 0 ≤ optimistic ≤ most likely ≤ pessimistic ≤ 10.');
+  if(!Number.isInteger(seed)||seed<0||seed>4294967295)throw new Error('Seed must be an integer from 0 to 4294967295.');
+  if(iterations*(net.nodes.length+net.edgeCount)>2e7)throw new Error('This network is too large for the selected simulation count. Reduce iterations or select a smaller project.');
+  const target=options.targetHours===null||options.targetHours===undefined?null:Number(options.targetHours);
+  if(target!==null&&(!Number.isFinite(target)||target<0))throw new Error('Target duration must be nonnegative.');
+  const rng=seededRandom(seed),samples=[];
+  let sum=0,met=0;
+  for(let i=0;i<iterations;i++){
+    const d=net.durations.map(v=>v===0?0:v*triangularSample(low,mode,high,rng));
+    const finish=networkForward(net,d).finish;samples.push(finish);sum+=finish;if(target!==null&&finish<=target)met++;
+  }
+  samples.sort((a,b)=>a-b);
+  const percentile=p=>{const i=(samples.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return samples[lo]+(samples[hi]-samples[lo])*(i-lo);};
+  const min=samples[0],max=samples.at(-1),bins=[];
+  if(max===min)bins.push({from:min,to:max,count:iterations});
+  else{
+    const span=(max-min)/12;
+    for(let k=0;k<12;k++)bins.push({from:min+k*span,to:k===11?max:min+(k+1)*span,count:0});
+    for(const s of samples)bins[Math.min(11,Math.floor((s-min)/span))].count++;
+  }
+  return {iterations,seed,mean:sum/iterations,p10:percentile(.1),p50:percentile(.5),p80:percentile(.8),p90:percentile(.9),min,max,bins,
+    targetHours:target,probability:target===null?null:met/iterations,deterministic:networkForward(net,net.durations).finish};
+}
+const resourceFields=[
+  ['plannedQty',['target_qty']],['actualQty',['act_reg_qty','act_ot_qty']],['remainingQty',['remain_qty']],
+  ['budgetCost',['target_cost']],['actualCost',['act_reg_cost','act_ot_cost']],['remainingCost',['remain_cost']]
+];
+function resourceGroups(data){
+  if(!data.hasAssignments||!data.assignmentFields?.includes('rsrc_id'))return {available:false,rows:[],skipped:0};
+  const metadata=new Map((data.resources||[]).map(r=>[analysisText(r.rsrc_id),r]));
+  const codeCounts=new Map();
+  for(const r of metadata.values()){const c=analysisText(r.rsrc_short_name);if(c)codeCounts.set(c,(codeCounts.get(c)||0)+1);}
+  const groups=new Map();let skipped=0;
+  for(const a of data.assignments||[]){
+    const rid=analysisText(a.rsrc_id);if(!rid){skipped++;continue;}
+    const meta=metadata.get(rid),code=analysisText(meta?.rsrc_short_name);
+    if(!groups.has(rid)){
+      const row={resource:code||rid,name:analysisText(meta?.rsrc_name),type:analysisText(meta?.rsrc_type),stable:!!code&&codeCounts.get(code)===1,assignments:0};
+      for(const [field,cols] of resourceFields)row[field]=cols.every(c=>data.assignmentFields.includes(c))?0:null;
+      groups.set(rid,row);
+    }
+    const row=groups.get(rid);row.assignments++;
+    for(const [field,cols] of resourceFields){
+      if(row[field]===null)continue;
+      const values=cols.map(c=>analysisNum(a[c]));
+      if(values.some(x=>x===null))row[field]=null;else row[field]+=values.reduce((s,v)=>s+v,0);
+    }
+  }
+  return {available:true,rows:[...groups.values()],skipped};
+}
+function buildResourceReport(current,reference=null){
+  const a=resourceGroups(current),b=reference?resourceGroups(reference):null;
+  if(!a.available)return {...a,referenceAvailable:false,matched:0};
+  const byCode=new Map((b?.rows||[]).filter(r=>r.stable).map(r=>[r.resource,r]));
+  const rows=a.rows.map(r=>{
+    const before=r.stable?byCode.get(r.resource):null;
+    return {...r,referenceActualQty:before?.actualQty??null,actualQtyChange:r.actualQty!==null&&before?.actualQty!=null?r.actualQty-before.actualQty:null,
+      referenceActualCost:before?.actualCost??null,actualCostChange:r.actualCost!==null&&before?.actualCost!=null?r.actualCost-before.actualCost:null,matched:!!before};
+  });
+  return {...a,rows,referenceAvailable:!!b?.available,matched:rows.filter(r=>r.matched).length};
+}
+
+const advEl=id=>document.getElementById(id);
+const advNode=(tag,value,klass)=>{const e=document.createElement(tag);e.textContent=String(value??'');if(klass)e.className=klass;return e;};
+const advFormat=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
+const advDateTime=v=>v===null||v===undefined?'':new Date(v).toISOString().slice(0,19).replace('T',' ');
+const advNumber=v=>v===null||v===undefined?'—':advFormat.format(v);
+const advFiniteInput=id=>{const input=advEl(id);if(!input.value.trim()||!input.checkValidity())throw new Error('Enter a valid value for '+id.replace(/^risk/,'').toLowerCase()+'.');return Number(input.value);};
+const advState={timeline:null,network:null,logic:null,risk:null,resources:null,timelinePage:0,resourcePage:0};
+function advCards(id,cards){
+  advEl(id).replaceChildren(...cards.map(([label,value])=>{const card=advNode('div','','metric');card.append(advNode('span',label),advNode('strong',value));return card;}));
+}
+function advDownload(rows,columns,name){
+  const out=rows.map(row=>Object.fromEntries(columns.map(k=>[k,typeof row[k]==='number'?Number(row[k].toFixed(6)):row[k]])));
+  const url=URL.createObjectURL(new Blob([toCSV(out,columns)],{type:'text/csv;charset=utf-8'})),a=advNode('a','');
+  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function resetAdvancedUI(){
+  advEl('timelinePanel').hidden=true;advEl('resourcePanel').hidden=true;advEl('riskPanel').hidden=true;
+  advState.timeline=null;advState.network=null;advState.logic=null;advState.risk=null;advState.resources=null;
+}
+function renderTimeline(){
+  const data=advState.timeline;if(!data)return;
+  const q=advEl('ganttSearch').value.trim().toLowerCase(),filter=advEl('ganttFilter').value;
+  const rows=data.rows.filter(r=>(!q||[r.code,r.name].some(x=>x.toLowerCase().includes(q)))&&(!filter||(filter==='late'&&r.finishVariance>0)||(filter==='early'&&r.finishVariance<0)||(filter==='unmatched'&&r.finishVariance===null)));
+  const pages=Math.max(1,Math.ceil(rows.length/40));advState.timelinePage=Math.min(pages-1,advState.timelinePage);
+  const min=data.min??0,span=Math.max(86400000,(data.max??min)-min),pos=v=>Math.max(0,Math.min(100,100*(v-min)/span));
+  advEl('ganttAxis').replaceChildren(...(data.min===null?['No valid dates']:[0,.25,.5,.75,1].map(p=>dateLabel(min+span*p))).map(v=>advNode('span',v)));
+  const children=rows.slice(advState.timelinePage*40,(advState.timelinePage+1)*40).map(r=>{
+    const item=advNode('div','','gantt-row'),label=advNode('div','','gantt-label'),track=advNode('div','','gantt-track');
+    label.append(advNode('strong',r.code),advNode('span',r.name));
+    const bar=(s,e,type,source)=>{
+      if(s===null||e===null)return;
+      const element=advNode('div','','gantt-bar '+type+((r.milestone||s===e)?' milestone':''));
+      element.style.left=pos(s)+'%';element.style.width=Math.max(0,pos(e)-pos(s))+'%';
+      element.title=source+': '+advDateTime(s)+' to '+advDateTime(e);element.setAttribute('aria-label',element.title);track.append(element);
+    };
+    if(advEl('ganttBaseline').checked)bar(r.baselineStart,r.baselineFinish,'reference','Reference target');
+    bar(r.currentStart,r.currentFinish,'current',r.currentSource);
+    const delta=advNode('div',advNumber(r.finishVariance),'gantt-delta '+(r.finishVariance>0?'evm-negative':r.finishVariance<0?'evm-positive':''));
+    item.append(label,track,delta);return item;
+  });
+  advEl('ganttRows').replaceChildren(...(children.length?children:[advNode('p','No matching activities.')]));
+  advEl('ganttPage').textContent='Page '+(advState.timelinePage+1)+' of '+pages+' · '+rows.length+' activities';
+  advEl('ganttPrev').disabled=advState.timelinePage===0;advEl('ganttNext').disabled=advState.timelinePage+1>=pages;
+}
+function riskReset(){
+  advState.risk=null;advEl('riskDistribution').hidden=true;advEl('riskMetrics').replaceChildren();advEl('riskExport').disabled=true;
+}
+function showTimelineReview(current,reference){
+  advState.timeline=buildTimeline(current,reference);advState.timelinePage=0;
+  const s=advState.timeline.summary;
+  advCards('timelineMetrics',[['Current activities',s.activities],['Comparable finishes',s.comparable],['Late finish',s.late],['Early finish',s.early],['Unchanged finish',s.unchanged],['Current unmatched',s.unmatched],['Reference-only',s.referenceOnly],['Missing or invalid dates',s.invalidDates],['Matched latest finish Δ (days)',advNumber(s.matchedLatestFinishVariance)]]);
+  advEl('timelineNote').textContent=(reference?'Reference targets from the selected reference XER. ':'No reference selected; current target fields used as comparison baseline. ')+'Current dates use actual, then early, then target fields. Variances are calendar days, not working days. This is an observed date variance, not forensic delay attribution.';
+  advEl('ganttSearch').value='';advEl('ganttFilter').value='';advEl('ganttBaseline').checked=true;renderTimeline();
+  advEl('logicMetrics').replaceChildren();advEl('logicBody').replaceChildren();advEl('logicTableWrap').hidden=true;advEl('logicExport').disabled=true;advEl('riskPanel').hidden=true;riskReset();
+  try{
+    const net=prepareLogicNetwork(current),logic=analyzeLogicCPM(net);
+    advState.network=net;advState.logic=logic;
+    advEl('logicNote').textContent='Remaining-duration logic model, origin = 0 h; completed activities and milestones have zero duration. No calendars, constraints, actual date anchoring, resource leveling or external tie effects. '+net.skippedExternal+' external/missing links and '+net.duplicates+' exact duplicate links excluded. '+(logic.rows.length>100?'First 100 activities shown; full CSV available.':'');
+    advCards('logicMetrics',[['Logic finish (h)',advNumber(logic.finish)],['Open zero-float activities',logic.criticalOpen],['Internal links',net.edgeCount],['Excluded external links',net.skippedExternal]]);
+    advEl('logicBody').replaceChildren(...logic.rows.slice(0,100).map(r=>{
+      const tr=advNode('tr','');for(const k of ['code','name','duration','earlyStart','earlyFinish','lateStart','lateFinish','float','critical'])tr.append(advNode('td',typeof r[k]==='number'?advNumber(r[k]):typeof r[k]==='boolean'?(r[k]?'Yes':'No'):r[k]));return tr;
+    }));
+    advEl('logicTableWrap').hidden=false;advEl('logicExport').disabled=false;advEl('riskPanel').hidden=false;advEl('riskStatus').textContent='Run a simulation to calculate duration percentiles.';advEl('riskStatus').classList.toggle('error',false);
+  }catch(err){advState.network=null;advState.logic=null;advEl('logicNote').textContent='Logic model unavailable: '+err.message;}
+  advEl('timelinePanel').hidden=false;
+}
+function runRisk(){
+  riskReset();
+  try{
+    if(!advState.network)throw new Error('Run a timeline review first.');
+    const hours=advFiniteInput('riskHoursDay');if(hours<=0)throw new Error('Hours/day must be positive.');
+    const target=advEl('riskTarget').value.trim()?advFiniteInput('riskTarget')*hours:null;
+    const r=simulateLogicRisk(advState.network,{iterations:advFiniteInput('riskIterations'),low:advFiniteInput('riskLow'),mode:advFiniteInput('riskMode'),high:advFiniteInput('riskHigh'),seed:advFiniteInput('riskSeed'),targetHours:target});
+    advState.risk={result:r,hours};
+    const days=n=>advNumber(n/hours)+' d';
+    const cards=[['Deterministic duration',days(r.deterministic)],['Mean',days(r.mean)],['P10',days(r.p10)],['P50',days(r.p50)],['P80',days(r.p80)],['P90',days(r.p90)]];
+    if(r.probability!==null)cards.push(['Probability ≤ target',advNumber(r.probability*100)+'%']);
+    advCards('riskMetrics',cards);
+    const max=Math.max(1,...r.bins.map(b=>b.count));
+    advEl('riskBins').replaceChildren(...r.bins.map(b=>{
+      const bin=advNode('div','','hist-bin'),track=advNode('div','','hist-track'),bar=advNode('div','','hist-bar');
+      bar.style.height=(100*b.count/max)+'%';bar.title=b.count+' simulations';if(b.count)bar.append(advNode('span',b.count));track.append(bar);
+      bin.append(track,advNode('div',advNumber(b.from/hours)+'–'+advNumber(b.to/hours),'hist-label'));return bin;
+    }));
+    advEl('riskDistribution').hidden=false;advEl('riskExport').disabled=false;advEl('riskStatus').textContent='Completed '+r.iterations+' simulations with seed '+r.seed+'.';advEl('riskStatus').classList.toggle('error',false);
+  }catch(err){riskReset();advEl('riskStatus').textContent=err.message;advEl('riskStatus').classList.toggle('error',true);}
+}
+const advResourceColumns=[['resource','Resource code / ID'],['name','Resource name'],['type','Resource type'],['assignments','Assignments'],['plannedQty','Planned quantity'],['actualQty','Actual quantity'],['remainingQty','Remaining quantity'],['budgetCost','Budget cost'],['actualCost','Actual cost'],['remainingCost','Remaining cost'],['referenceActualQty','Reference actual qty'],['actualQtyChange','Actual qty Δ'],['referenceActualCost','Reference actual cost'],['actualCostChange','Actual cost Δ']];
+function renderResources(){
+  const res=advState.resources;if(!res)return;
+  const q=advEl('resourceSearch').value.trim().toLowerCase();
+  const rows=res.rows.filter(r=>!q||[r.resource,r.name,r.type].some(v=>v.toLowerCase().includes(q)));
+  const pages=Math.max(1,Math.ceil(rows.length/100));advState.resourcePage=Math.min(pages-1,advState.resourcePage);
+  advEl('resourceBody').replaceChildren(...rows.slice(advState.resourcePage*100,(advState.resourcePage+1)*100).map(r=>{
+    const tr=advNode('tr','');for(const [key] of advResourceColumns){const v=r[key];tr.append(advNode('td',typeof v==='number'?advNumber(v):v===null?'—':v,v===null?'resource-unknown':''));}return tr;
+  }));
+  if(!rows.length){const tr=advNode('tr',''),td=advNode('td','No matching resources.');td.colSpan=advResourceColumns.length;tr.append(td);advEl('resourceBody').append(tr);}
+  advEl('resourcePage').textContent='Page '+(advState.resourcePage+1)+' of '+pages+' · '+rows.length+' resources';
+  advEl('resourcePrev').disabled=advState.resourcePage===0;advEl('resourceNext').disabled=advState.resourcePage+1>=pages;
+}
+function showResourceReview(current,reference){
+  const res=buildResourceReport(current,reference);advState.resources=res;advState.resourcePage=0;
+  advCards('resourceMetrics',[['Resource groups',res.available?res.rows.length:'N/A'],['Matched reference codes',reference&&res.referenceAvailable?res.matched:'N/A'],['Assignments without resource ID',res.available?res.skipped:'N/A']]);
+  advEl('resourceNote').textContent=res.available?'Quantities are grouped by resource ID, never summed across different resources. Verify each resource’s native units and scope. Reference comparison uses unique RSRC short names only; missing amounts and unmatched resources are not treated as zero. '+(reference&&!res.referenceAvailable?'Reference resource assignment fields unavailable.':''):'Resource analysis unavailable: TASKRSRC table or rsrc_id column missing.';
+  const tr=advNode('tr','');for(const [,label] of advResourceColumns)tr.append(advNode('th',label));advEl('resourceHead').replaceChildren(tr);
+  advEl('resourceSearch').value='';renderResources();advEl('resourceExport').disabled=!res.rows.length;advEl('resourcePanel').hidden=false;
+}
+function initAdvancedUI(){
+  for(const id of ['ganttSearch','ganttFilter','ganttBaseline'])advEl(id).addEventListener(id==='ganttSearch'?'input':'change',()=>{advState.timelinePage=0;renderTimeline();});
+  advEl('ganttPrev').onclick=()=>{advState.timelinePage--;renderTimeline();};advEl('ganttNext').onclick=()=>{advState.timelinePage++;renderTimeline();};
+  advEl('timelineExport').onclick=()=>{if(!advState.timeline)return;const rows=advState.timeline.rows.map(r=>({...r,baselineStart:advDateTime(r.baselineStart),baselineFinish:advDateTime(r.baselineFinish),currentStart:advDateTime(r.currentStart),currentFinish:advDateTime(r.currentFinish)}));advDownload(rows,['code','name','status','baselineStart','baselineFinish','currentStart','currentFinish','startVariance','finishVariance','currentSource'],'schedule-date-variance.csv');};
+  advEl('logicExport').onclick=()=>{if(advState.logic)advDownload(advState.logic.rows,['code','name','duration','earlyStart','earlyFinish','lateStart','lateFinish','float','critical'],'logic-cpm.csv');};
+  advEl('riskRun').onclick=runRisk;advEl('riskExport').onclick=()=>{if(advState.risk){const {result,hours}=advState.risk;advDownload(result.bins.map(b=>({fromDays:b.from/hours,toDays:b.to/hours,count:b.count,seed:result.seed,iterations:result.iterations})),['fromDays','toDays','count','seed','iterations'],'duration-risk-distribution.csv');}};
+  for(const id of ['riskHoursDay','riskTarget','riskLow','riskMode','riskHigh','riskIterations','riskSeed'])advEl(id).addEventListener('input',()=>{riskReset();advEl('riskStatus').textContent='Inputs changed. Rerun the simulation.';advEl('riskStatus').classList.toggle('error',false);});
+  advEl('resourceSearch').addEventListener('input',()=>{advState.resourcePage=0;renderResources();});
+  advEl('resourcePrev').onclick=()=>{advState.resourcePage--;renderResources();};advEl('resourceNext').onclick=()=>{advState.resourcePage++;renderResources();};
+  advEl('resourceExport').onclick=()=>{if(advState.resources)advDownload(advState.resources.rows,advResourceColumns.map(([k])=>k),'resource-assignment-summary.csv');};
+}
+
 const $=id=>document.getElementById(id);
 const state={mode:'audit',current:null,reference:null,rows:[],linkRows:[],page:0,columns:[],ready:false};
 const pageSize=100;
@@ -540,7 +868,7 @@ const headings={code:'Activity ID',name:'Activity name',project:'Project ID',typ
 function node(tag,value,klass){const el=document.createElement(tag);el.textContent=String(value??'');if(klass)el.className=klass;return el;}
 function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error);}
 function clearResults(){
-  state.ready=false;state.rows=[];state.linkRows=[];$('results').hidden=true;$('export').disabled=true;$('exportLinks').hidden=true;
+  resetAdvancedUI();state.ready=false;state.rows=[];state.linkRows=[];$('results').hidden=true;$('export').disabled=true;$('exportLinks').hidden=true;
 }
 function setData(which, data, name){
   state[which]=data;$ (which+'Name').textContent=name;
@@ -567,20 +895,25 @@ for(const which of ['current','reference']){
   });
   $(which+'Project').addEventListener('change',()=>{clearResults();status('Project selection changed. Run the review.');});
 }
+$('clearReference').onclick=()=>{
+  state.reference=null;$('referenceFile').value='';$('referenceName').textContent='No XER selected';
+  $('referenceProject').replaceChildren();$('referenceSelectWrap').hidden=true;clearResults();status('Reference cleared. Run a new review.');
+};
 function mode(next){
   state.mode=next;
-  const isAudit=next==='audit', isPerformance=next==='performance';
+  const isAudit=next==='audit', isPerformance=next==='performance', isTimeline=next==='timeline', isResource=next==='resources';
   $('scheduleInputs').hidden=isPerformance;$('performancePanel').hidden=!isPerformance;$('demo').hidden=isPerformance;
-  $('pageTitle').textContent=isPerformance?'Cost & earned value':'Schedule review';
-  $('pageDescription').textContent=isPerformance?'Analyze monthly cost performance, earned value and cash outflow.':'Review Primavera P6 XER exports and compare schedule updates.';
-  $('performanceTab').classList.toggle('active',isPerformance);$('performanceTab').setAttribute('aria-selected',String(isPerformance));
+  $('pageTitle').textContent=isPerformance?'Cost & earned value':isTimeline?'Timeline & logic':isResource?'Resource analysis':'Schedule review';
+  $('pageDescription').textContent=isPerformance?'Analyze monthly cost performance, earned value and cash outflow.':isTimeline?'Review date variance, remaining network logic and duration risk.':isResource?'Summarize Primavera XER resource assignments without mixing units.':'Review Primavera P6 XER exports and compare schedule updates.';
+  for(const [id,active] of [['performanceTab',isPerformance],['timelineTab',isTimeline],['resourcesTab',isResource]]){$(id).classList.toggle('active',active);$(id).setAttribute('aria-selected',String(active));}
   $('auditTab').classList.toggle('active',isAudit);$('compareTab').classList.toggle('active',next==='compare');
   $('auditTab').setAttribute('aria-selected',String(isAudit));$('compareTab').setAttribute('aria-selected',String(next==='compare'));
   $('referenceWrap').hidden=isAudit;$('referenceSelectWrap').hidden=isAudit||$('referenceProject').options.length<=1;$('thresholds').hidden=!isAudit;
-  clearResults();if(isPerformance){showPerformanceUI();return;}status(isAudit?'Load a schedule and run the health check.':'Load the current and reference schedules.');
+  clearResults();if(isPerformance){showPerformanceUI();return;}status(isAudit?'Load a schedule and run the health check.':isTimeline||isResource?'Load the current schedule and optionally a reference schedule.':'Load the current and reference schedules.');
 }
 $('auditTab').onclick=()=>mode('audit');$('compareTab').onclick=()=>mode('compare');$('performanceTab').onclick=()=>mode('performance');
-initPerformanceUI();
+$('timelineTab').onclick=()=>mode('timeline');$('resourcesTab').onclick=()=>mode('resources');
+initPerformanceUI();initAdvancedUI();
 $('demo').onclick=()=>{
   $('currentFile').value='';$('referenceFile').value='';
   setData('current',parseXER(updatedDemoXER),'Fictional sample — updated');
@@ -597,6 +930,12 @@ function run(){
   try{
     if(!state.current)throw new Error('Select the current XER file first.');
     const current=selectProject(state.current,$('currentProject').value);
+    if(state.mode==='timeline'||state.mode==='resources'){
+      const reference=state.reference?selectProject(state.reference,$('referenceProject').value):null;
+      if(new Set(current.activities.map(a=>a.proj_id)).size>1||(reference&&new Set(reference.activities.map(a=>a.proj_id)).size>1))throw new Error('Select one project in each loaded schedule.');
+      if(state.mode==='timeline')showTimelineReview(current,reference);else showResourceReview(current,reference);
+      status('Review complete. '+current.activities.length+' activities in the selected project.');return;
+    }
     const fmt=n=>n===null?'N/A':n;
     const pct=n=>n===null?'N/A':n.toFixed(1)+'%';
     const money=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:2,minimumFractionDigits:2}).format(n);

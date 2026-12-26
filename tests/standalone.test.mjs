@@ -6,7 +6,7 @@ import vm from 'node:vm';
 // DOM/Canvas adapter smoke test for the bundled event wiring. Not a real browser test.
 class MockElement {
   constructor(tag='div'){this.tag=tag;this.children=[];this.listeners={};this.value='';this.textContent='';this.hidden=false;this.disabled=false;
-    this.clientWidth=650;this.clientHeight=270;this.classes=new Set();
+    this.clientWidth=650;this.clientHeight=270;this.classes=new Set();this.style={};this.checked=false;
     this.classList={add:c=>this.classes.add(c),toggle:(c,on)=>on?this.classes.add(c):this.classes.delete(c)};
     this.drawCount=0;
   }
@@ -51,4 +51,14 @@ test('standalone keeps XER audit and compare event flow working after EVM tab ad
   get('performanceTab').click();assert.equal(get('results').hidden,true);
   get('auditTab').click();get('run').click();
   assert.equal(get('results').hidden,false);assert.equal(get('performancePanel').hidden,true);
+});
+test('standalone timeline, risk and resources event wiring',()=>{
+  const get=bundledApp();get('timelineTab').click();get('demo').click();
+  assert.equal(get('timelinePanel').hidden,false);assert.equal(get('ganttRows').children.length,7);
+  assert.equal(get('logicTableWrap').hidden,false);assert.equal(get('logicBody').children.length,7);
+  assert.equal(get('riskPanel').hidden,false);get('riskRun').click();
+  assert.equal(get('riskDistribution').hidden,false);assert.equal(get('riskMetrics').children.length,6);assert.ok(get('riskBins').children.length>0);
+  get('resourcesTab').click();get('run').click();
+  assert.equal(get('resourcePanel').hidden,false);assert.equal(get('resourceBody').children.length,2);assert.equal(get('resourceExport').disabled,false);
+  get('clearReference').click();assert.equal(get('resourcePanel').hidden,true);get('run').click();assert.equal(get('resourcePanel').hidden,false);
 });

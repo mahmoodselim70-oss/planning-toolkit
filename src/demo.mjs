@@ -11,10 +11,11 @@ export const demoXER = [
   '%R\t7\t100\tM190\tProject completion\tTT_FinMile\tTK_NotStart\t0\t0\t0\t\t2027-03-21\t2027-03-21',
   '%T\tTASKPRED','%F\ttask_id\tpred_task_id\tpred_type\tlag_hr_cnt',
   '%R\t2\t1\tPR_FS\t0','%R\t3\t2\tPR_FS\t0','%R\t4\t3\tPR_FS\t0','%R\t5\t4\tPR_FS\t0','%R\t7\t5\tPR_FS\t0','%R\t7\t6\tPR_FS\t0',
-  '%T\tTASKRSRC','%F\ttask_id\tproj_id\ttarget_cost\tact_reg_cost\tact_ot_cost\tremain_cost',
-  '%R\t3\t100\t100000\t35000\t0\t65000','%R\t4\t100\t240000\t0\t0\t240000','%E'
+  '%T\tRSRC','%F\trsrc_id\trsrc_short_name\trsrc_name\trsrc_type','%R\t501\tEXC\tExcavation equipment\tRT_Equip','%R\t502\tPIPE\tWater pipeline\tRT_Mat',
+  '%T\tTASKRSRC','%F\ttask_id\tproj_id\ttarget_cost\tact_reg_cost\tact_ot_cost\tremain_cost\trsrc_id\ttarget_qty\tact_reg_qty\tact_ot_qty\tremain_qty',
+  '%R\t3\t100\t100000\t35000\t0\t65000\t501\t1000\t350\t0\t650','%R\t4\t100\t240000\t0\t0\t240000\t502\t800\t0\t0\t800','%E'
 ].join('\n');
 export const updatedDemoXER = demoXER.replace('240\t0\t35','176\t0\t55').replace('400\t-16\t0','400\t-8\t0').replace('2027-01-26\t2027-03-10','2027-01-20\t2027-03-15')
   .replace('%R\t4\t3\tPR_FS\t0','%R\t4\t3\tPR_FS\t8')
   .replace('%R\t7\t6\tPR_FS\t0','%R\t7\t6\tPR_FS\t0\n%R\t6\t3\tPR_SS\t0')
-  .replace('100000\t35000\t0\t65000','100000\t55000\t0\t45000');
+  .replace('100000\t35000\t0\t65000\t501\t1000\t350\t0\t650','100000\t55000\t0\t45000\t501\t1000\t550\t0\t450');

@@ -1,6 +1,6 @@
 # Planning Toolkit Lite
 
-**Version 0.3.0 · Local-first project controls**
+**Version 0.4.0 · Local-first project controls**
 
 A lightweight, browser-based schedule review utility for construction and project controls professionals working with Primavera P6 XER exports.
 
@@ -20,6 +20,10 @@ Planning engineers frequently need to inspect schedule exports and compare progr
 - Review open-end rates, positive/negative lag counts, non-FS relationship rate and missing float counts with documented denominators.
 - Show numeric differences alongside before/after values.
 - Analyze incremental monthly EVM data and optional cash disbursements, with cumulative S-curves, trends, forecasts, and CSV reports.
+- Review interactive reference/current Gantt bars and activity-level calendar-day start/finish variances.
+- Calculate a simplified remaining-duration CPM network with FS/SS/FF/SF relationships and fixed lags.
+- Run seeded Monte Carlo duration simulations with optimistic, most-likely and pessimistic factors; view P10/P50/P80/P90 and target probability.
+- Summarize and compare resource quantities and costs by unique resource code without aggregating incompatible quantities.
 - Filter, search, and export review findings in CSV format.
 - Use a fully fictional water-network example to explore both review modes without sharing project data.
 
@@ -30,6 +34,8 @@ Planning engineers frequently need to inspect schedule exports and compare progr
 3. Choose **Load sample project**, or choose your own XER export and select **Run review**.
 4. For update comparisons, choose **Compare updates**, select a reference XER and a current XER, then run the review.
 5. For EVM and cash outflow, choose **Cost & EVM** and load the fictional example or import your own monthly CSV.
+6. Choose **Timeline & logic** for Gantt, date variance, simplified CPM and Monte Carlo risk. A reference schedule is optional.
+7. Choose **Resources** for assignment totals and optional reference matching.
 
 Alternatively, launch the modular source with a local web server:
 
@@ -58,6 +64,22 @@ period,planned_value,earned_value,actual_cost,planned_cash,actual_cash
 - Planned and actual cash outflows are independent user inputs. Cash variance is planned paid less actual paid; it is not a profitability measure and must not be confused with cost variance.
 - The chart is cumulative, and the monthly table and CSV preserve the underlying values. The sample CSV is fictional.
 
+## Timeline, logic and duration risk
+
+The timeline reads target start/finish fields from the reference schedule (or the current target fields if there is no reference). Current dates prefer actual, then early, then target fields independently for start and finish. Comparisons match activity codes. Missing/invalid or unmatched dates are shown as unavailable. Variances use calendar hours divided by 24, not working days; timezone-free XER clock values are interpreted consistently without local-time conversion. The latest-finish variance uses only matched activities with valid date pairs, not a contractual completion milestone.
+
+The CPM model builds a directed acyclic graph using remaining duration hours (zero for completed activities and milestones) and FS/SS/FF/SF links and fixed lag hours. It calculates earliest and latest start/finish offsets and zero-float activities relative to a common origin and network finish. It stops on cycles, invalid durations and unsupported or missing internal relationship information. Missing/external endpoints and exact duplicate relationships are counted and excluded. It does **not** replicate P6 calendar, actual-date, constraint, resource-leveling or longest-path scheduling behavior.
+
+The Monte Carlo module uses independent triangular multipliers for every positive remaining duration, with fixed relationship lags. A random seed makes results reproducible. P80 is the 80th percentile of simulated logic finish durations, not a promised finish date. Target probability is the share of runs at or below the user's hours/day-converted duration. Cross-activity correlation, discrete risk events, calendars and resource limits are not modeled. The simulation workload is bounded for browser performance.
+
+## Resource analysis
+
+Resource totals are grouped by `TASKRSRC.rsrc_id`. Quantities use target_qty, act_reg_qty + act_ot_qty, and remain_qty where the fields are present; costs use target_cost, act_reg_cost + act_ot_cost, and remain_cost. The app never combines quantities across resource groups. Confirm the underlying native units, currency and scope. Missing amounts remain unavailable; assignments without a resource ID are counted and excluded. Reference comparisons require unique `RSRC.rsrc_short_name` values; raw internal IDs are not treated as stable cross-export identities. Current-only resources and reference-only resources are not interpreted as zero. Role-only assignments are not compared.
+
+## GitHub Pages
+
+The project includes a Pages deployment workflow for a static, public demo with no file-upload backend. In repository **Settings → Pages**, select **GitHub Actions** as the publishing source if Pages has not already been enabled. After changes reach main, the workflow builds, tests, uploads and deploys the static files. No private project data is included. Local processing still applies when using the hosted version.
+
 ## Development and tests
 
 Node.js 20 or newer; no npm dependencies.
@@ -65,6 +87,7 @@ Node.js 20 or newer; no npm dependencies.
 ```bash
 npm test
 npm run build
+npm run test:browser  # requires Chrome/Chromium and Node 22+
 ```
 
 The build recreates standalone.html from the modular source. Keep it committed alongside source changes.
@@ -74,6 +97,10 @@ The build recreates standalone.html from the modular source. Keep it committed a
 - `src/demo.mjs`: fictional schedule data
 - `src/evm.mjs`: validated monthly EVM and cash calculations
 - `src/evm-ui.mjs`: charts, data entry and export
+- `src/analysis.mjs`: date comparison, simplified CPM, risk and resource analysis
+- `src/analysis-ui.mjs`: Gantt, risk and resource reporting UI
+- `tests/analysis.test.mjs`: schedule logic, risk and resource regression tests
+- `scripts/browser-smoke.mjs`: headless Chrome smoke tests for every review tab, upload handling and mobile layout
 - `tests/evm.test.mjs`: EVM validation and arithmetic tests
 - `tests/standalone.test.mjs`: bundled UI event-wiring smoke tests using a mock DOM, not a real browser
 - `tests/core.test.mjs`: automated core unit tests
@@ -88,20 +115,24 @@ This is an early-stage, independent review tool—not a scheduling engine, a sub
 - Missing relationship endpoints may be external ties, rather than invalid data; they are flagged for manual review. Cycle-blocked counts may include downstream activities.
 - Activity comparisons are limited to supported TASK fields and match activity codes in one selected project per export. The relationship comparison uses internal activity codes and normalized relationship type; external endpoints, duplicate pair/type keys and unknown relationship types are excluded and counted. Unknown lag values are not guessed.
 - Cost comparison requires TASKRSRC columns task_id, target_cost, act_reg_cost, act_ot_cost and remain_cost in both exports. Values are aggregated per activity and compared to two decimals. Missing or nonnumeric cost fields make an activity pair unavailable; project totals for the affected export are suppressed. No assignment records for an activity are treated as zero only when the required assignment tables/columns are present. Check both exports have the same currency and assignment scope. This is not a payment certification.
-- WBS, calendars, resource quantities and individual resource assignment changes are not compared.
+- WBS, calendars and individual assignment identity changes are not compared. A separate per-resource report provides quantity and cost summaries.
 - Missing-predecessor rate uses incomplete activities excluding start milestones. Missing-successor rate uses incomplete activities excluding finish milestones. High-float rate uses all incomplete activities; non-FS rate uses all recorded relationships including external ties. Rates are not an official compliance score.
-- No schedule recalculation, automatic EVM extraction from XER, XER modification, or official DCMA/NWC compliance certification is provided. Monthly EVM accepts nonnegative increments only; negative cost corrections and mixed currency conversions are not supported.
+- No Primavera-compatible schedule recalculation, forensic delay causation, automatic EVM extraction from XER, XER modification, or official DCMA/NWC compliance certification is provided. Monthly EVM accepts nonnegative increments only; negative cost corrections and mixed currency conversions are not supported.
 - The parser handles tab-delimited text with UTF-8 or a Windows-1252 fallback. Other encodings and XER export variations may require further work.
 - The browser imposes an 80 MB file limit; large schedules may take time to process.
 
 ## Roadmap
 
 - Broader real-world XER compatibility testing with synthetic or authorized anonymized files.
-- Resource quantity and assignment-level comparisons.
-- Calendar-aware checks and relationship date/logic validation.
+- Assignment-level comparison and calendar-aware checks.
+- User-defined activity-level risk factors, correlated scenarios and documented delay methodology extensions.
 - More accessible and localized UI.
 
 Contributions and reproducible bug reports are welcome. Never attach confidential client XER exports, credentials or proprietary information to public issues.
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for the local-processing design and security review limits.
 
 ## License
 

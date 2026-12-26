@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+- Add interactive Gantt timelines, reference/current date variance, simplified logic CPM and exports.
+- Add reproducible triangular Monte Carlo duration risk with percentiles, distribution and target probability.
+- Add resource-level quantity and cost summaries with unique-code reference matching and unknown-data handling.
+- Add XER/CSV browser integration smoke tests and mobile layout checks, a local-processing CSP and privacy/security documentation.
+- Configure GitHub Pages workflow and document enablement.
+
 ## 0.3.0
 - Add monthly earned value and cost performance module with BAC, PV, EV, AC, SV, CV, CPI, SPI, EAC, ETC, VAC and TCPI.
 - Display cumulative S-curves and independent planned/actual cash outflow charts.

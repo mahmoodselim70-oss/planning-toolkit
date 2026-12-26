@@ -31,7 +31,7 @@ export function parseXER(raw) {
   }
   if (!tables.TASK?.length) throw new Error('No TASK rows found. Select an exported Primavera P6 XER containing activities.');
   if (!tables.TASK.some(a => clean(a.task_id))) throw new Error('TASK records have no task_id field.');
-  return { activities: tables.TASK, relationships: tables.TASKPRED ?? [], projects: tables.PROJECT ?? [], hasRelationships: !!tables.TASKPRED, assignments: tables.TASKRSRC ?? [], hasAssignments: !!tables.TASKRSRC, assignmentFields: tableFields.TASKRSRC ?? [] };
+  return { activities: tables.TASK, relationships: tables.TASKPRED ?? [], projects: tables.PROJECT ?? [], hasRelationships: !!tables.TASKPRED, assignments: tables.TASKRSRC ?? [], hasAssignments: !!tables.TASKRSRC, assignmentFields: tableFields.TASKRSRC ?? [], resources: tables.RSRC ?? [], hasResources: !!tables.RSRC };
 }
 export function selectProject(data, selected='') {
   const activities = selected ? data.activities.filter(a => project(a) === selected) : data.activities;

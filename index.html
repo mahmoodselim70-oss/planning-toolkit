@@ -1,14 +1,15 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Planning Toolkit Lite — Project Controls</title><meta name="description" content="Local Primavera XER schedule health checks and update comparisons.">
 <link rel="stylesheet" href="src/style.css"></head>
 <body>
 <header><div class="brand"><span class="mark" aria-hidden="true">▥</span><div>Planning Toolkit Lite<small>PROJECT CONTROLS</small></div></div><span class="local"><span class="dot"></span> Local processing</span></header>
 <main>
 <section class="intro"><div><h1 id="pageTitle">Schedule review</h1><p id="pageDescription">Review Primavera P6 XER exports and compare schedule updates.</p></div><button id="demo" class="secondary">Load sample project</button></section>
-<nav aria-label="Review mode"><button class="tab active" id="auditTab" aria-selected="true">Health check</button><button class="tab" id="compareTab" aria-selected="false">Compare updates</button><button class="tab" id="performanceTab" aria-selected="false">Cost &amp; EVM</button></nav>
-<section id="scheduleInputs" class="panel"><div class="files"><label class="upload"><span>Current schedule</span><input id="currentFile" type="file" accept=".xer,.txt"><small id="currentName">No XER selected</small></label><label id="currentSelectWrap" class="selectwrap" hidden><span>Current project</span><select id="currentProject"></select></label><label id="referenceWrap" class="upload" hidden><span>Reference schedule</span><input id="referenceFile" type="file" accept=".xer,.txt"><small id="referenceName">No XER selected</small></label><label id="referenceSelectWrap" class="selectwrap" hidden><span>Reference project</span><select id="referenceProject"></select></label></div>
+<nav aria-label="Review mode"><button class="tab active" id="auditTab" aria-selected="true">Health check</button><button class="tab" id="compareTab" aria-selected="false">Compare updates</button><button class="tab" id="performanceTab" aria-selected="false">Cost &amp; EVM</button><button class="tab" id="timelineTab" aria-selected="false">Timeline &amp; logic</button><button class="tab" id="resourcesTab" aria-selected="false">Resources</button></nav>
+<section id="scheduleInputs" class="panel"><div class="files"><label class="upload"><span>Current schedule</span><input id="currentFile" type="file" accept=".xer,.txt"><small id="currentName">No XER selected</small></label><label id="currentSelectWrap" class="selectwrap" hidden><span>Current project</span><select id="currentProject"></select></label><label id="referenceWrap" class="upload" hidden><span>Reference schedule</span><input id="referenceFile" type="file" accept=".xer,.txt"><small id="referenceName">No XER selected</small><button type="button" id="clearReference" class="secondary">Clear reference</button></label><label id="referenceSelectWrap" class="selectwrap" hidden><span>Reference project</span><select id="referenceProject"></select></label></div>
 <div id="thresholds"><label>Hours / day<input id="hours" type="number" min="0.1" step="0.1" value="8"></label><label>High float (days)<input id="float" type="number" min="0" value="44"></label><label>Long duration (days)<input id="duration" type="number" min="0" value="44"></label></div>
 <div class="actions"><button id="run">Run review</button><button id="export" class="secondary" disabled>Export CSV</button><button id="exportLinks" class="secondary" hidden>Export relationship issues</button></div>
 <p id="status" role="status" aria-live="polite">Choose an XER file or load the fictional sample project.</p></section>
@@ -36,5 +37,29 @@
     <div class="panel tablepanel"><h2>Monthly performance</h2><div class="tablewrap"><table><thead id="evmHead"></thead><tbody id="evmBody"></tbody></table></div><p class="footnote">Blank values in future periods mean not reported, not zero. Positive cost and schedule variances are favorable under standard EVM conventions. Cash variance = planned paid − actual paid.</p></div>
     <div class="panel"><h2>Forecast basis</h2><p>EAC = AC + (BAC − EV) / CPI; ETC = EAC − AC; VAC = BAC − EAC; TCPI (to BAC) = (BAC − EV) / (BAC − AC). This is a trend-based estimate, not a contractual forecast. EVM uses earned budget value, not invoiced payments.</p></div>
   </section>
+</section>
+<section id="timelinePanel" hidden>
+  <div id="timelineMetrics" class="metrics"></div><p class="notice" id="timelineNote"></p>
+  <div class="panel"><div class="tablehead"><h2>Interactive timeline</h2><div class="filter"><input id="ganttSearch" type="search" placeholder="Search activity" aria-label="Search timeline"><select id="ganttFilter" aria-label="Filter date variance"><option value="">All activities</option><option value="late">Late finish</option><option value="early">Early finish</option><option value="unmatched">Not comparable</option></select></div></div>
+    <div class="actions"><button id="timelineExport" class="secondary">Export date variance CSV</button><label class="gantt-toggle"><input id="ganttBaseline" type="checkbox" checked> Show reference bars</label></div>
+    <div class="chart-legend"><span class="legend-pv">Reference target</span><span class="legend-ev">Current date fields</span></div>
+    <div class="tablewrap"><div class="gantt-grid"><div class="gantt-axis-row"><strong>Activity</strong><div id="ganttAxis"></div><strong>Finish Δ (days)</strong></div><div id="ganttRows"></div></div></div>
+    <p class="pagination"><button id="ganttPrev" class="secondary">Previous</button><span id="ganttPage"></span><button id="ganttNext" class="secondary">Next</button></p>
+  </div>
+  <div class="panel"><div class="tablehead"><h2>Logic-only critical path model</h2><button id="logicExport" class="secondary" disabled>Export CPM CSV</button></div><p id="logicNote" role="status"></p><div class="metrics" id="logicMetrics"></div><div class="tablewrap" id="logicTableWrap" hidden><table><thead><tr><th>Activity</th><th>Name</th><th>Duration (h)</th><th>Early start (h)</th><th>Early finish (h)</th><th>Late start (h)</th><th>Late finish (h)</th><th>Float (h)</th><th>Critical</th></tr></thead><tbody id="logicBody"></tbody></table></div></div>
+  <div class="panel" id="riskPanel" hidden>
+    <h2>Monte Carlo duration risk</h2><p>Apply independent triangular duration multipliers to each remaining activity. Fixed lags and the simplified network stay unchanged.</p>
+    <div class="performance-inputs risk-inputs">
+      <label>Optimistic factor<input id="riskLow" type="number" min="0" max="10" step="0.05" value="0.8"></label><label>Most likely factor<input id="riskMode" type="number" min="0" max="10" step="0.05" value="1"></label><label>Pessimistic factor<input id="riskHigh" type="number" min="0" max="10" step="0.05" value="1.5"></label>
+      <label>Simulations<input id="riskIterations" type="number" min="100" max="10000" step="100" value="1000"></label><label>Random seed<input id="riskSeed" type="number" min="0" max="4294967295" step="1" value="42"></label><label>Hours / day<input id="riskHoursDay" type="number" min="0.1" step="0.1" value="8"></label><label>Target duration (days, optional)<input id="riskTarget" type="number" min="0" step="any" placeholder="e.g. 90"></label>
+    </div><div class="actions"><button id="riskRun">Run risk simulation</button><button id="riskExport" class="secondary" disabled>Export distribution CSV</button></div>
+    <p id="riskStatus" role="status" aria-live="polite">Run a simulation to calculate duration percentiles.</p>
+    <div id="riskMetrics" class="metrics"></div><div id="riskDistribution" hidden><h3>Duration distribution (days)</h3><div class="tablewrap"><div class="histogram" id="riskBins"></div></div><p class="footnote">Percentiles are conditional on the input assumptions; independent factors do not capture correlated risks, calendars, resource limits or actual completion dates.</p></div>
+  </div>
+</section>
+<section id="resourcePanel" hidden>
+  <div id="resourceMetrics" class="metrics"></div><p id="resourceNote" class="notice"></p>
+  <div class="panel"><div class="tablehead"><h2>Resource assignment totals</h2><div class="filter"><input id="resourceSearch" type="search" placeholder="Search resource code or name" aria-label="Search resources"><button id="resourceExport" class="secondary" disabled>Export CSV</button></div></div>
+  <div class="tablewrap"><table><thead id="resourceHead"></thead><tbody id="resourceBody"></tbody></table></div><p class="pagination"><button id="resourcePrev" class="secondary">Previous</button><span id="resourcePage"></span><button id="resourceNext" class="secondary">Next</button></p></div>
 </section></main><footer>Independent open-source utility · Not affiliated with Oracle or Primavera · Review findings before taking schedule actions.</footer>
 <script type="module" src="src/app.mjs"></script></body></html>

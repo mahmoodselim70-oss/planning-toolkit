@@ -1,5 +1,6 @@
 import {parseXER, selectProject, audit, compare, compareRelationships, compareCosts, toCSV} from './core.mjs';
 import {demoXER, updatedDemoXER} from './demo.mjs';
+import {initPerformanceUI, showPerformanceUI} from './evm-ui.mjs';
 const $=id=>document.getElementById(id);
 const state={mode:'audit',current:null,reference:null,rows:[],linkRows:[],page:0,columns:[],ready:false};
 const pageSize=100;
@@ -38,13 +39,18 @@ for(const which of ['current','reference']){
 }
 function mode(next){
   state.mode=next;
-  const isAudit=next==='audit';
-  $('auditTab').classList.toggle('active',isAudit);$('compareTab').classList.toggle('active',!isAudit);
-  $('auditTab').setAttribute('aria-selected',String(isAudit));$('compareTab').setAttribute('aria-selected',String(!isAudit));
+  const isAudit=next==='audit', isPerformance=next==='performance';
+  $('scheduleInputs').hidden=isPerformance;$('performancePanel').hidden=!isPerformance;$('demo').hidden=isPerformance;
+  $('pageTitle').textContent=isPerformance?'Cost & earned value':'Schedule review';
+  $('pageDescription').textContent=isPerformance?'Analyze monthly cost performance, earned value and cash outflow.':'Review Primavera P6 XER exports and compare schedule updates.';
+  $('performanceTab').classList.toggle('active',isPerformance);$('performanceTab').setAttribute('aria-selected',String(isPerformance));
+  $('auditTab').classList.toggle('active',isAudit);$('compareTab').classList.toggle('active',next==='compare');
+  $('auditTab').setAttribute('aria-selected',String(isAudit));$('compareTab').setAttribute('aria-selected',String(next==='compare'));
   $('referenceWrap').hidden=isAudit;$('referenceSelectWrap').hidden=isAudit||$('referenceProject').options.length<=1;$('thresholds').hidden=!isAudit;
-  clearResults();status(isAudit?'Load a schedule and run the health check.':'Load the current and reference schedules.');
+  clearResults();if(isPerformance){showPerformanceUI();return;}status(isAudit?'Load a schedule and run the health check.':'Load the current and reference schedules.');
 }
-$('auditTab').onclick=()=>mode('audit');$('compareTab').onclick=()=>mode('compare');
+$('auditTab').onclick=()=>mode('audit');$('compareTab').onclick=()=>mode('compare');$('performanceTab').onclick=()=>mode('performance');
+initPerformanceUI();
 $('demo').onclick=()=>{
   $('currentFile').value='';$('referenceFile').value='';
   setData('current',parseXER(updatedDemoXER),'Fictional sample — updated');

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+- Add monthly earned value and cost performance module with BAC, PV, EV, AC, SV, CV, CPI, SPI, EAC, ETC, VAC and TCPI.
+- Display cumulative S-curves and independent planned/actual cash outflow charts.
+- Import validated monthly CSV increments, leave future actuals unknown, and export the calculated report.
+- Add fictional data, documentation, arithmetic and validation tests, and standalone event-wiring smoke tests.
+
 ## 0.2.0
 - Add internal relationship comparison by activity code and type.
 - Detect added and removed relationships and modified lag values.

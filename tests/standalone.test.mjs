@@ -1,0 +1,54 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+
+// DOM/Canvas adapter smoke test for the bundled event wiring. Not a real browser test.
+class MockElement {
+  constructor(tag='div'){this.tag=tag;this.children=[];this.listeners={};this.value='';this.textContent='';this.hidden=false;this.disabled=false;
+    this.clientWidth=650;this.clientHeight=270;this.classes=new Set();
+    this.classList={add:c=>this.classes.add(c),toggle:(c,on)=>on?this.classes.add(c):this.classes.delete(c)};
+    this.drawCount=0;
+  }
+  append(...children){if(this.tag==='select'&&!this.children.length&&children.length)this.value=children[0].value;this.children.push(...children);}
+  replaceChildren(...children){this.children=[];if(this.tag==='select')this.value='';this.append(...children);}
+  addEventListener(event,fn){this.listeners[event]=fn;}
+  checkValidity(){return true;}
+  setAttribute(name,value){this[name]=value;}
+  get options(){return this.children;}
+  getContext(){return new Proxy({}, {get:(_,field)=>()=>{if(field==='stroke')this.drawCount++;},set:()=>true});}
+  click(){this.onclick?.();}
+}
+class MockOption extends MockElement{constructor(label,value){super('option');this.textContent=label;this.value=value;}}
+function bundledApp(){
+  const html=readFileSync(new URL('../standalone.html',import.meta.url),'utf8');
+  const script=html.split('<script type="module">')[1].split('</script>')[0],nodes=new Map();
+  for(const match of html.matchAll(/<([a-z][a-z0-9]*)\b([^>]*\bid="([^"]+)"[^>]*)>/gi)){
+    const [,tag,attrs,id]=match,el=new MockElement(tag);
+    el.hidden=/(?:^|\s)hidden(?:\s|$)/.test(attrs);el.disabled=/(?:^|\s)disabled(?:\s|$)/.test(attrs);
+    el.value=/\bvalue="([^"]*)"/.exec(attrs)?.[1]??'';nodes.set(id,el);
+  }
+  const document={getElementById:id=>nodes.get(id),createElement:tag=>new MockElement(tag),body:new MockElement('body')};
+  vm.runInNewContext(script,{document,window:{devicePixelRatio:1,addEventListener(){}},Option:MockOption,console,Intl,URL,Blob,setTimeout});
+  return id=>nodes.get(id);
+}
+test('standalone performance tab sample and validation event flow',()=>{
+  const get=bundledApp();get('performanceTab').click();
+  assert.equal(get('scheduleInputs').hidden,true);assert.equal(get('performancePanel').hidden,false);
+  get('evmDemo').click();
+  assert.equal(get('evmResults').hidden,false);assert.equal(get('evmMetrics').children.length,17);assert.equal(get('evmBody').children.length,6);
+  assert.equal(get('evmReportDate').textContent,'2027-03');assert.equal(get('evmCashPanel').hidden,false);
+  assert.ok(get('evmChart').drawCount>0);assert.ok(get('evmCashChart').drawCount>0);
+  assert.equal(get('evmExport').disabled,false);assert.match(get('evmStatus').textContent,/Calculated 6/);
+  get('evmCSV').value='broken';get('evmCSV').listeners.input();assert.equal(get('evmResults').hidden,true);
+  get('evmRun').click();assert.ok(get('evmStatus').classes.has('error'));assert.equal(get('evmExport').disabled,true);
+});
+test('standalone keeps XER audit and compare event flow working after EVM tab addition',()=>{
+  const get=bundledApp();get('demo').click();
+  assert.equal(get('results').hidden,false);assert.equal(get('metrics').children.length,18);
+  get('compareTab').click();get('run').click();
+  assert.equal(get('results').hidden,false);assert.ok(get('body').children.length>=9);
+  get('performanceTab').click();assert.equal(get('results').hidden,true);
+  get('auditTab').click();get('run').click();
+  assert.equal(get('results').hidden,false);assert.equal(get('performancePanel').hidden,true);
+});

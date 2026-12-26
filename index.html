@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Planning Toolkit Lite — Schedule Review</title><meta name="description" content="Local Primavera XER schedule health checks and update comparisons.">
+<title>Planning Toolkit Lite — Project Controls</title><meta name="description" content="Local Primavera XER schedule health checks and update comparisons.">
 <link rel="stylesheet" href="src/style.css"></head>
 <body>
 <header><div class="brand"><span class="mark" aria-hidden="true">▥</span><div>Planning Toolkit Lite<small>PROJECT CONTROLS</small></div></div><span class="local"><span class="dot"></span> Local processing</span></header>
 <main>
-<section class="intro"><div><h1>Schedule review</h1><p>Review Primavera P6 XER exports and compare schedule updates.</p></div><button id="demo" class="secondary">Load sample project</button></section>
-<nav aria-label="Review mode"><button class="tab active" id="auditTab" aria-selected="true">Health check</button><button class="tab" id="compareTab" aria-selected="false">Compare updates</button></nav>
-<section class="panel"><div class="files"><label class="upload"><span>Current schedule</span><input id="currentFile" type="file" accept=".xer,.txt"><small id="currentName">No XER selected</small></label><label id="currentSelectWrap" class="selectwrap" hidden><span>Current project</span><select id="currentProject"></select></label><label id="referenceWrap" class="upload" hidden><span>Reference schedule</span><input id="referenceFile" type="file" accept=".xer,.txt"><small id="referenceName">No XER selected</small></label><label id="referenceSelectWrap" class="selectwrap" hidden><span>Reference project</span><select id="referenceProject"></select></label></div>
+<section class="intro"><div><h1 id="pageTitle">Schedule review</h1><p id="pageDescription">Review Primavera P6 XER exports and compare schedule updates.</p></div><button id="demo" class="secondary">Load sample project</button></section>
+<nav aria-label="Review mode"><button class="tab active" id="auditTab" aria-selected="true">Health check</button><button class="tab" id="compareTab" aria-selected="false">Compare updates</button><button class="tab" id="performanceTab" aria-selected="false">Cost &amp; EVM</button></nav>
+<section id="scheduleInputs" class="panel"><div class="files"><label class="upload"><span>Current schedule</span><input id="currentFile" type="file" accept=".xer,.txt"><small id="currentName">No XER selected</small></label><label id="currentSelectWrap" class="selectwrap" hidden><span>Current project</span><select id="currentProject"></select></label><label id="referenceWrap" class="upload" hidden><span>Reference schedule</span><input id="referenceFile" type="file" accept=".xer,.txt"><small id="referenceName">No XER selected</small></label><label id="referenceSelectWrap" class="selectwrap" hidden><span>Reference project</span><select id="referenceProject"></select></label></div>
 <div id="thresholds"><label>Hours / day<input id="hours" type="number" min="0.1" step="0.1" value="8"></label><label>High float (days)<input id="float" type="number" min="0" value="44"></label><label>Long duration (days)<input id="duration" type="number" min="0" value="44"></label></div>
 <div class="actions"><button id="run">Run review</button><button id="export" class="secondary" disabled>Export CSV</button><button id="exportLinks" class="secondary" hidden>Export relationship issues</button></div>
 <p id="status" role="status" aria-live="polite">Choose an XER file or load the fictional sample project.</p></section>
@@ -16,5 +16,25 @@
 <div id="metrics" class="metrics"></div><div id="notes" class="notice"></div>
 <div class="panel tablepanel"><div class="tablehead"><h2 id="tableTitle">Activity findings</h2><div class="filter"><input id="search" type="search" placeholder="Search activity or finding" aria-label="Search results"><select id="filter" aria-label="Filter results"><option value="">All findings</option></select></div></div><div class="tablewrap"><table><thead id="head"></thead><tbody id="body"></tbody></table></div><p class="pagination"><button id="prev" class="secondary">Previous</button><span id="page"></span><button id="next" class="secondary">Next</button></p></div>
 <div id="linksPanel" class="panel tablepanel" hidden><h2>Relationship findings</h2><div class="tablewrap"><table><thead><tr><th>Predecessor ID</th><th>Successor ID</th><th>Type</th><th>Finding</th></tr></thead><tbody id="linksBody"></tbody></table></div><p id="linksCount" class="footnote"></p></div>
+</section>
+<section id="performancePanel" hidden>
+  <div class="panel">
+    <h2>Monthly performance inputs</h2>
+    <p>Enter incremental monthly values, not cumulative totals. Leave earned value and actual cost blank for future periods. Cash paid is optional and separate from incurred cost.</p>
+    <div class="performance-inputs"><label>BAC (Budget at Completion)<input id="evmBAC" type="number" min="0.01" step="any" value="1000000"></label><label>Currency / unit<input id="evmCurrency" type="text" maxlength="12" value="SAR"></label><label>Import monthly CSV<input id="evmFile" type="file" accept=".csv,.txt,text/csv"></label></div>
+    <label for="evmCSV">Monthly CSV</label>
+    <textarea id="evmCSV" rows="8" spellcheck="false" placeholder="period,planned_value,earned_value,actual_cost"></textarea>
+    <div class="actions"><button id="evmRun">Calculate performance</button><button id="evmDemo" class="secondary">Load example</button><button id="evmTemplate" class="secondary">Download sample CSV</button><button id="evmExport" class="secondary" disabled>Export monthly report</button></div>
+    <p id="evmStatus" role="status" aria-live="polite">Enter monthly data or load the example.</p>
+  </div>
+  <section id="evmResults" hidden>
+    <div class="report-heading"><h2>Performance at reporting period</h2><span id="evmReportDate"></span></div>
+    <div class="metrics" id="evmMetrics"></div>
+    <p id="evmWarnings" class="notice"></p>
+    <div class="panel chart-panel"><h2>Cumulative S-curve</h2><div class="chart-legend"><span class="legend-pv">Planned value (PV)</span><span class="legend-ev">Earned value (EV)</span><span class="legend-ac">Actual cost (AC)</span></div><canvas id="evmChart" role="img" aria-label="Cumulative planned value, earned value and actual cost; values are also listed in the monthly table."></canvas></div>
+    <div id="evmCashPanel" class="panel chart-panel" hidden><h2>Cumulative cash outflow</h2><div class="chart-legend"><span class="legend-pv">Planned cash paid</span><span class="legend-ac">Actual cash paid</span></div><canvas id="evmCashChart" role="img" aria-label="Cumulative planned and actual cash disbursements; values are also listed in the monthly table."></canvas></div>
+    <div class="panel tablepanel"><h2>Monthly performance</h2><div class="tablewrap"><table><thead id="evmHead"></thead><tbody id="evmBody"></tbody></table></div><p class="footnote">Blank values in future periods mean not reported, not zero. Positive cost and schedule variances are favorable under standard EVM conventions. Cash variance = planned paid − actual paid.</p></div>
+    <div class="panel"><h2>Forecast basis</h2><p>EAC = AC + (BAC − EV) / CPI; ETC = EAC − AC; VAC = BAC − EAC; TCPI (to BAC) = (BAC − EV) / (BAC − AC). This is a trend-based estimate, not a contractual forecast. EVM uses earned budget value, not invoiced payments.</p></div>
+  </section>
 </section></main><footer>Independent open-source utility · Not affiliated with Oracle or Primavera · Review findings before taking schedule actions.</footer>
 <script type="module" src="src/app.mjs"></script></body></html>

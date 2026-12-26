@@ -1,18 +1,19 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Planning Toolkit Lite — Schedule Review</title><meta name="description" content="Local Primavera XER schedule health checks and update comparisons.">
+<title>Planning Toolkit Lite — Project Controls</title><meta name="description" content="Local Primavera XER schedule health checks and update comparisons.">
 <style>:root{font:15px/1.55 system-ui,-apple-system,sans-serif;color:#182a39;background:#f2f5f7;--navy:#153246;--teal:#087c78;--line:#dce4e9}
 *{box-sizing:border-box}body{margin:0}header{display:flex;align-items:center;justify-content:space-between;padding:18px clamp(18px,5vw,72px);background:var(--navy);color:white}.brand{display:flex;align-items:center;gap:13px;font-weight:750;font-size:18px;letter-spacing:-.3px}.brand small{display:block;font-size:9px;letter-spacing:1.8px;color:#b4d4df}.mark{display:grid;place-items:center;width:40px;height:40px;background:#0b8f8a;border-radius:10px;font-size:27px}.local{font-size:12px;color:#d9e9e9;white-space:nowrap}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#53d6a6;margin-right:6px}main{max-width:1300px;margin:auto;padding:28px clamp(14px,4vw,48px) 40px}.intro{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:25px}h1{font-size:clamp(26px,4vw,39px);letter-spacing:-1.4px;line-height:1.15;margin:0 0 6px}h2{font-size:19px;margin:0 0 12px}p{margin:0;color:#536776}nav{display:flex;gap:16px;border-bottom:1px solid var(--line);margin-bottom:18px}button{font:inherit;font-weight:650;padding:10px 17px;border-radius:7px;border:1px solid transparent;background:var(--teal);color:white;cursor:pointer}button:hover{filter:brightness(.94)}button:disabled{opacity:.42;cursor:not-allowed}.secondary{background:white;color:#1b5363;border-color:#c5d6dd}.tab{border-radius:0;background:transparent;color:#546c7a;border-bottom:3px solid transparent;padding:12px 4px}.tab.active{color:var(--teal);border-bottom-color:var(--teal)}.panel{padding:22px;background:white;border:1px solid var(--line);border-radius:12px;margin-bottom:18px}.files{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.upload,.selectwrap{padding:13px;display:grid;gap:7px;border:1px solid var(--line);border-radius:8px}.upload span,.selectwrap span,label{font-size:13px;font-weight:650}.upload small{font-weight:400;color:#627783;overflow-wrap:anywhere}input,select{width:100%;min-width:0;color:#203b49;border:1px solid #cbd7dd;border-radius:7px;background:white;padding:9px;font:inherit}input[type=file]{font-size:12px;max-width:100%;padding:6px}input[type=file]::file-selector-button{border:0;background:#e8f2f2;color:#05635e;padding:7px;border-radius:4px;margin-right:8px;cursor:pointer}#thresholds{display:flex;gap:14px;flex-wrap:wrap;margin:20px 0}#thresholds label{display:grid;gap:5px;flex:1;min-width:120px;max-width:220px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 10px}#status{font-size:13px}.error{color:#ad2929!important}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}.metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}.metric span{display:block;font-size:12px;color:#536776}.metric strong{display:block;font-size:28px;letter-spacing:-.7px;margin-top:4px;font-variant-numeric:tabular-nums}.notice{padding:14px 16px;background:#e6f3f3;color:#23585b;border-radius:8px;margin:0 0 18px;font-size:13px}.tablehead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.tablehead h2{margin:0}.filter{display:flex;gap:8px;flex:0 1 470px}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:640px;text-align:left;font-size:13px}th{background:#eef3f5;color:#435966;font-size:12px}th,td{padding:12px 9px;border-bottom:1px solid #e8edf0;vertical-align:top}td:first-child{font-weight:650;color:#194e5b}td{overflow-wrap:anywhere}.pill{display:inline-block;border-radius:5px;padding:2px 7px;background:#eaf1f5;color:#3f5e71;font-size:12px}.pill.error{background:#fbe7e5}.pill.warning{background:#fff0d1;color:#835607}.pagination{display:flex;align-items:center;justify-content:space-between;margin-top:14px;font-size:13px}.pagination button{padding:6px 12px}.footnote{font-size:12px;margin-top:10px}footer{text-align:center;color:#697d88;font-size:12px;padding:20px} [hidden]{display:none!important}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #69bbb5;outline-offset:2px}@media(max-width:650px){.intro,.tablehead{align-items:stretch;flex-direction:column}.filter{flex:auto;flex-direction:column}.panel{padding:14px}.local{font-size:10px}.brand{font-size:15px}.mark{width:32px;height:32px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .metric strong{overflow-wrap:anywhere;font-size:clamp(20px,2.3vw,28px)}
+nav{flex-wrap:wrap;gap:4px 18px}.performance-inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0}.performance-inputs label{display:grid;gap:6px}textarea{display:block;width:100%;min-height:130px;resize:vertical;margin-top:6px;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:#203b49;padding:12px;border-radius:7px;border:1px solid #cbd7dd}textarea:focus-visible{outline:3px solid #69bbb5;outline-offset:2px}.report-heading{display:flex;justify-content:space-between;align-items:center;margin:20px 0 12px}.report-heading h2{margin:0}.report-heading span{font-size:13px;color:#536776}.chart-legend{display:flex;flex-wrap:wrap;gap:12px 20px;font-size:12px;color:#536776;margin-bottom:10px}.chart-legend span:before{content:'';display:inline-block;margin-right:6px;border-top:3px solid;vertical-align:middle;width:20px}.legend-pv:before{color:#3266a0}.legend-ev:before{color:#0b866c}.legend-ac:before{color:#b35e2b}.chart-panel canvas{display:block;width:100%;height:270px}.chart-panel{overflow:hidden}.evm-negative{color:#a62929!important}.evm-positive{color:#087c78!important}#evmStatus{font-size:13px}#evmBody td,#evmHead th{white-space:nowrap;text-align:right}#evmBody td:first-child,#evmHead th:first-child{text-align:left}
 </style></head>
 <body>
 <header><div class="brand"><span class="mark" aria-hidden="true">▥</span><div>Planning Toolkit Lite<small>PROJECT CONTROLS</small></div></div><span class="local"><span class="dot"></span> Local processing</span></header>
 <main>
-<section class="intro"><div><h1>Schedule review</h1><p>Review Primavera P6 XER exports and compare schedule updates.</p></div><button id="demo" class="secondary">Load sample project</button></section>
-<nav aria-label="Review mode"><button class="tab active" id="auditTab" aria-selected="true">Health check</button><button class="tab" id="compareTab" aria-selected="false">Compare updates</button></nav>
-<section class="panel"><div class="files"><label class="upload"><span>Current schedule</span><input id="currentFile" type="file" accept=".xer,.txt"><small id="currentName">No XER selected</small></label><label id="currentSelectWrap" class="selectwrap" hidden><span>Current project</span><select id="currentProject"></select></label><label id="referenceWrap" class="upload" hidden><span>Reference schedule</span><input id="referenceFile" type="file" accept=".xer,.txt"><small id="referenceName">No XER selected</small></label><label id="referenceSelectWrap" class="selectwrap" hidden><span>Reference project</span><select id="referenceProject"></select></label></div>
+<section class="intro"><div><h1 id="pageTitle">Schedule review</h1><p id="pageDescription">Review Primavera P6 XER exports and compare schedule updates.</p></div><button id="demo" class="secondary">Load sample project</button></section>
+<nav aria-label="Review mode"><button class="tab active" id="auditTab" aria-selected="true">Health check</button><button class="tab" id="compareTab" aria-selected="false">Compare updates</button><button class="tab" id="performanceTab" aria-selected="false">Cost &amp; EVM</button></nav>
+<section id="scheduleInputs" class="panel"><div class="files"><label class="upload"><span>Current schedule</span><input id="currentFile" type="file" accept=".xer,.txt"><small id="currentName">No XER selected</small></label><label id="currentSelectWrap" class="selectwrap" hidden><span>Current project</span><select id="currentProject"></select></label><label id="referenceWrap" class="upload" hidden><span>Reference schedule</span><input id="referenceFile" type="file" accept=".xer,.txt"><small id="referenceName">No XER selected</small></label><label id="referenceSelectWrap" class="selectwrap" hidden><span>Reference project</span><select id="referenceProject"></select></label></div>
 <div id="thresholds"><label>Hours / day<input id="hours" type="number" min="0.1" step="0.1" value="8"></label><label>High float (days)<input id="float" type="number" min="0" value="44"></label><label>Long duration (days)<input id="duration" type="number" min="0" value="44"></label></div>
 <div class="actions"><button id="run">Run review</button><button id="export" class="secondary" disabled>Export CSV</button><button id="exportLinks" class="secondary" hidden>Export relationship issues</button></div>
 <p id="status" role="status" aria-live="polite">Choose an XER file or load the fictional sample project.</p></section>
@@ -20,6 +21,26 @@
 <div id="metrics" class="metrics"></div><div id="notes" class="notice"></div>
 <div class="panel tablepanel"><div class="tablehead"><h2 id="tableTitle">Activity findings</h2><div class="filter"><input id="search" type="search" placeholder="Search activity or finding" aria-label="Search results"><select id="filter" aria-label="Filter results"><option value="">All findings</option></select></div></div><div class="tablewrap"><table><thead id="head"></thead><tbody id="body"></tbody></table></div><p class="pagination"><button id="prev" class="secondary">Previous</button><span id="page"></span><button id="next" class="secondary">Next</button></p></div>
 <div id="linksPanel" class="panel tablepanel" hidden><h2>Relationship findings</h2><div class="tablewrap"><table><thead><tr><th>Predecessor ID</th><th>Successor ID</th><th>Type</th><th>Finding</th></tr></thead><tbody id="linksBody"></tbody></table></div><p id="linksCount" class="footnote"></p></div>
+</section>
+<section id="performancePanel" hidden>
+  <div class="panel">
+    <h2>Monthly performance inputs</h2>
+    <p>Enter incremental monthly values, not cumulative totals. Leave earned value and actual cost blank for future periods. Cash paid is optional and separate from incurred cost.</p>
+    <div class="performance-inputs"><label>BAC (Budget at Completion)<input id="evmBAC" type="number" min="0.01" step="any" value="1000000"></label><label>Currency / unit<input id="evmCurrency" type="text" maxlength="12" value="SAR"></label><label>Import monthly CSV<input id="evmFile" type="file" accept=".csv,.txt,text/csv"></label></div>
+    <label for="evmCSV">Monthly CSV</label>
+    <textarea id="evmCSV" rows="8" spellcheck="false" placeholder="period,planned_value,earned_value,actual_cost"></textarea>
+    <div class="actions"><button id="evmRun">Calculate performance</button><button id="evmDemo" class="secondary">Load example</button><button id="evmTemplate" class="secondary">Download sample CSV</button><button id="evmExport" class="secondary" disabled>Export monthly report</button></div>
+    <p id="evmStatus" role="status" aria-live="polite">Enter monthly data or load the example.</p>
+  </div>
+  <section id="evmResults" hidden>
+    <div class="report-heading"><h2>Performance at reporting period</h2><span id="evmReportDate"></span></div>
+    <div class="metrics" id="evmMetrics"></div>
+    <p id="evmWarnings" class="notice"></p>
+    <div class="panel chart-panel"><h2>Cumulative S-curve</h2><div class="chart-legend"><span class="legend-pv">Planned value (PV)</span><span class="legend-ev">Earned value (EV)</span><span class="legend-ac">Actual cost (AC)</span></div><canvas id="evmChart" role="img" aria-label="Cumulative planned value, earned value and actual cost; values are also listed in the monthly table."></canvas></div>
+    <div id="evmCashPanel" class="panel chart-panel" hidden><h2>Cumulative cash outflow</h2><div class="chart-legend"><span class="legend-pv">Planned cash paid</span><span class="legend-ac">Actual cash paid</span></div><canvas id="evmCashChart" role="img" aria-label="Cumulative planned and actual cash disbursements; values are also listed in the monthly table."></canvas></div>
+    <div class="panel tablepanel"><h2>Monthly performance</h2><div class="tablewrap"><table><thead id="evmHead"></thead><tbody id="evmBody"></tbody></table></div><p class="footnote">Blank values in future periods mean not reported, not zero. Positive cost and schedule variances are favorable under standard EVM conventions. Cash variance = planned paid − actual paid.</p></div>
+    <div class="panel"><h2>Forecast basis</h2><p>EAC = AC + (BAC − EV) / CPI; ETC = EAC − AC; VAC = BAC − EAC; TCPI (to BAC) = (BAC − EV) / (BAC − AC). This is a trend-based estimate, not a contractual forecast. EVM uses earned budget value, not invoiced payments.</p></div>
+  </section>
 </section></main><footer>Independent open-source utility · Not affiliated with Oracle or Primavera · Review findings before taking schedule actions.</footer>
 <script type="module">
 /**
@@ -284,6 +305,232 @@ const updatedDemoXER = demoXER.replace('240\t0\t35','176\t0\t55').replace('400\t
   .replace('%R\t7\t6\tPR_FS\t0','%R\t7\t6\tPR_FS\t0\n%R\t6\t3\tPR_SS\t0')
   .replace('100000\t35000\t0\t65000','100000\t55000\t0\t45000');
 
+/** Monthly performance calculations. Input values are period increments, not cumulatives. */
+const EVM_REQUIRED=['period','planned_value','earned_value','actual_cost'];
+const EVM_CASH=['planned_cash','actual_cash'];
+function parsePerformanceLine(line,lineNo){
+  const cells=[];let value='',quoted=false,closed=false;
+  for(let i=0;i<line.length;i++){
+    const c=line[i];
+    if(quoted){
+      if(c==='"'&&line[i+1]==='"'){value+='"';i++;}
+      else if(c==='"'){quoted=false;closed=true;}
+      else value+=c;
+    }else if(c===','){cells.push(value.trim());value='';closed=false;}
+    else if(c==='"'&&!closed&&!value.trim()){value='';quoted=true;}
+    else if(c==='"'||(closed&&!/\s/.test(c)))throw new Error('Invalid CSV quoting at line '+lineNo+'.');
+    else value+=c;
+  }
+  if(quoted)throw new Error('Unclosed CSV quote at line '+lineNo+'.');
+  cells.push(value.trim());return cells;
+}
+function performanceAmount(value,field,lineNo,optional=false){
+  if(value===''&&optional)return null;
+  if(!/^\d+(?:\.\d+)?$/.test(value)||!Number.isFinite(Number(value))||Number(value)>1e15)
+    throw new Error('Line '+lineNo+': '+field+' must be a nonnegative number without thousands separators (maximum 10^15).');
+  return Number(value);
+}
+function monthlyIndex(period){
+  const m=/^(\d{4})-(0[1-9]|1[0-2])$/.exec(period);
+  return m && Number(m[1])>=1900 ? Number(m[1])*12+Number(m[2])-1:null;
+}
+function parsePerformanceCSV(csv){
+  const lines=String(csv).replace(/^\uFEFF/,'').split(/\r\n|\n|\r/).map((line,i)=>({line,lineNo:i+1})).filter(x=>x.line.trim());
+  if(lines.length<2)throw new Error('Provide the CSV header and at least one monthly row.');
+  if(lines.length>601)throw new Error('A maximum of 600 monthly periods is supported.');
+  const cols=parsePerformanceLine(lines[0].line,lines[0].lineNo).map(x=>x.toLowerCase());
+  if(new Set(cols).size!==cols.length||!EVM_REQUIRED.every(c=>cols.includes(c))||cols.some(c=>![...EVM_REQUIRED,...EVM_CASH].includes(c)))
+    throw new Error('Use the exact CSV field names: period, planned_value, earned_value, actual_cost, and optionally planned_cash, actual_cash.');
+  const hasCash=EVM_CASH.every(c=>cols.includes(c));
+  if(EVM_CASH.some(c=>cols.includes(c))&&!hasCash)throw new Error('Include both cash columns or neither.');
+  let previous=null,future=false;
+  const rows=lines.slice(1).map(({line,lineNo})=>{
+    const cells=parsePerformanceLine(line,lineNo);
+    if(cells.length!==cols.length)throw new Error('Line '+lineNo+': incorrect number of columns.');
+    const raw=Object.fromEntries(cols.map((c,i)=>[c,cells[i]]));
+    const mi=monthlyIndex(raw.period);
+    if(mi===null)throw new Error('Line '+lineNo+': period must be YYYY-MM (year 1900 or later).');
+    if(previous!==null&&mi!==previous+1)throw new Error('Line '+lineNo+': periods must be unique, consecutive months in ascending order. Include zero-value months.');
+    previous=mi;
+    const planned=performanceAmount(raw.planned_value,'planned_value',lineNo);
+    const earned=performanceAmount(raw.earned_value,'earned_value',lineNo,true);
+    const actual=performanceAmount(raw.actual_cost,'actual_cost',lineNo,true);
+    if((earned===null)!==(actual===null))throw new Error('Line '+lineNo+': earned_value and actual_cost must both be provided or both blank.');
+    const reported=earned!==null;
+    if(reported&&future)throw new Error('Line '+lineNo+': reported months cannot follow an unreported future month.');
+    if(!reported)future=true;
+    const plannedCash=hasCash?performanceAmount(raw.planned_cash,'planned_cash',lineNo):null;
+    const actualCash=hasCash?performanceAmount(raw.actual_cash,'actual_cash',lineNo,true):null;
+    if(hasCash&&((actualCash!==null)!==reported))throw new Error('Line '+lineNo+': actual_cash must be provided for reported months and blank for future months.');
+    return {period:raw.period,planned,earned,actual,plannedCash,actualCash,reported};
+  });
+  return {rows,hasCash};
+}
+const performanceRatio=(n,d)=>d>0?n/d:null;
+function calculatePerformance(data,bac){
+  const budget=Number(bac);
+  if(!Number.isFinite(budget)||budget<=0||budget>1e15)throw new Error('Enter a positive BAC (Budget at Completion), maximum 10^15.');
+  if(!data.rows?.length)throw new Error('No performance periods supplied.');
+  let pv=0,ev=0,ac=0,pc=0,paid=0,last=null;
+  const series=data.rows.map(r=>{
+    pv+=r.planned;
+    if(data.hasCash)pc+=r.plannedCash;
+    if(r.reported){
+      ev+=r.earned;ac+=r.actual;
+      if(data.hasCash)paid+=r.actualCash;
+      last={period:r.period,pv,ev,ac,plannedCash:data.hasCash?pc:null,actualCash:data.hasCash?paid:null};
+    }
+    return {period:r.period,planned_value:r.planned,earned_value:r.earned,actual_cost:r.actual,
+      cumulative_pv:pv,cumulative_ev:r.reported?ev:null,cumulative_ac:r.reported?ac:null,
+      sv:r.reported?ev-pv:null,cv:r.reported?ev-ac:null,spi:r.reported?performanceRatio(ev,pv):null,cpi:r.reported?performanceRatio(ev,ac):null,
+      planned_cash:r.plannedCash,actual_cash:r.actualCash,cumulative_planned_cash:data.hasCash?pc:null,
+      cumulative_actual_cash:data.hasCash&&r.reported?paid:null,cash_variance:data.hasCash&&r.reported?pc-paid:null};
+  });
+  const warnings=[];
+  if(Math.abs(pv-budget)>0.01)warnings.push('Total planned value ('+pv.toFixed(2)+') differs from BAC. Verify input horizon and baseline scope.');
+  if(!last)warnings.push('No reported months yet. Performance and forecast metrics are unavailable.');
+  if(last&&last.ev>budget+0.01)warnings.push('Cumulative earned value exceeds BAC. Verify valuation; forecast metrics are suppressed.');
+  if(last&&last.ac===0&&last.ev>0)warnings.push('Earned value is positive but cumulative actual cost is zero. CPI-based forecasts are unavailable.');
+  const summary={bac:budget,totalPlanned:pv,reportPeriod:last?.period??null,pv:last?.pv??null,ev:last?.ev??null,ac:last?.ac??null,
+    sv:null,cv:null,spi:null,cpi:null,earnedPercent:null,plannedPercent:null,eac:null,etc:null,vac:null,tcpi:null,
+    plannedCash:last?.plannedCash??null,actualCash:last?.actualCash??null,cashVariance:null};
+  if(last){
+    const {pv,ev,ac}=last;
+    summary.sv=ev-pv;summary.cv=ev-ac;
+    summary.spi=performanceRatio(ev,pv);summary.cpi=performanceRatio(ev,ac);
+    summary.earnedPercent=100*ev/budget;summary.plannedPercent=100*pv/budget;
+    if(data.hasCash)summary.cashVariance=last.plannedCash-last.actualCash;
+    if(ev<=budget+0.01){
+      const remaining=Math.max(0,budget-ev);
+      if(remaining===0){summary.eac=ac;summary.etc=0;summary.vac=budget-ac;}
+      else if(summary.cpi!==null&&summary.cpi>0){
+        summary.etc=remaining/summary.cpi;summary.eac=ac+summary.etc;summary.vac=budget-summary.eac;
+      }
+      if(budget-ac>0)summary.tcpi=remaining/(budget-ac);
+    }
+  }
+  return {summary,series,warnings,hasCash:data.hasCash};
+}
+const performanceDemoCSV=[
+  'period,planned_value,earned_value,actual_cost,planned_cash,actual_cash',
+  '2027-01,100000,80000,90000,90000,85000',
+  '2027-02,150000,130000,145000,140000,130000',
+  '2027-03,200000,170000,190000,180000,170000',
+  '2027-04,250000,,,220000,',
+  '2027-05,200000,,,210000,',
+  '2027-06,100000,,,110000,'
+].join('\n');
+
+const evmEl=id=>document.getElementById(id);
+const evmText=(tag,value,klass)=>{const el=document.createElement(tag);el.textContent=String(value??'');if(klass)el.className=klass;return el;};
+const evmMoney=new Intl.NumberFormat('en-US',{maximumFractionDigits:2,minimumFractionDigits:2});
+const evmIndex=new Intl.NumberFormat('en-US',{maximumFractionDigits:3,minimumFractionDigits:2});
+let evmResult=null;
+function evmStatus(message,error=false){evmEl('evmStatus').textContent=message;evmEl('evmStatus').classList.toggle('error',error);}
+function evmReset(){
+  evmResult=null;evmEl('evmResults').hidden=true;evmEl('evmExport').disabled=true;
+}
+function evmFormat(n,style='money'){
+  if(n===null||n===undefined)return 'N/A';
+  return style==='percent'?evmIndex.format(n)+'%':style==='index'?evmIndex.format(n):evmMoney.format(n);
+}
+function evmRenderMetrics(s,hasCash){
+  const unit=evmEl('evmCurrency').value.trim();
+  const labels=[
+    ['BAC',s.bac,'money'],['PV',s.pv,'money'],['EV',s.ev,'money'],['AC',s.ac,'money'],
+    ['Schedule variance (SV)',s.sv,'money',true],['Cost variance (CV)',s.cv,'money',true],
+    ['SPI',s.spi,'index'],['CPI',s.cpi,'index'],['Earned value / BAC',s.earnedPercent,'percent'],['Planned value / BAC',s.plannedPercent,'percent'],
+    ['EAC (CPI trend)',s.eac,'money'],['ETC',s.etc,'money'],['VAC',s.vac,'money',true],['TCPI (to BAC)',s.tcpi,'index']
+  ];
+  if(hasCash)labels.push(['Planned cash to date',s.plannedCash,'money'],['Actual cash to date',s.actualCash,'money'],['Cash variance',s.cashVariance,'money']);
+  evmEl('evmMetrics').replaceChildren(...labels.map(([label,n,style,variance])=>{
+    const card=evmText('div','','metric');
+    const value=evmText('strong',evmFormat(n,style)+(style==='money'&&n!==null&&unit?' '+unit:''));
+    if(variance&&n!==null)value.classList.add(n<0?'evm-negative':n>0?'evm-positive':'neutral');
+    card.append(evmText('span',label),value);return card;
+  }));
+}
+const evmColumns=[
+  ['period','Period'],['planned_value','Monthly PV'],['earned_value','Monthly EV'],['actual_cost','Monthly AC'],
+  ['cumulative_pv','Cumulative PV'],['cumulative_ev','Cumulative EV'],['cumulative_ac','Cumulative AC'],
+  ['sv','SV'],['cv','CV'],['spi','SPI'],['cpi','CPI']
+];
+const evmCashColumns=[['planned_cash','Planned cash'],['actual_cash','Actual cash'],['cumulative_planned_cash','Cum. planned cash'],['cumulative_actual_cash','Cum. actual cash'],['cash_variance','Cash variance']];
+function evmRenderTable(result){
+  const cols=[...evmColumns,...(result.hasCash?evmCashColumns:[])];
+  const tr=evmText('tr','');cols.forEach(([,label])=>tr.append(evmText('th',label)));evmEl('evmHead').replaceChildren(tr);
+  evmEl('evmBody').replaceChildren(...result.series.map(r=>{
+    const row=evmText('tr','');
+    for(const [field] of cols){const n=r[field];row.append(evmText('td',field==='period'?n:n===null?'—':evmFormat(n,['spi','cpi'].includes(field)?'index':'money')));}
+    return row;
+  }));
+}
+function evmDrawChart(canvas,data,lines){
+  const width=canvas.clientWidth,height=canvas.clientHeight;if(width<50||height<50)return;
+  const dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+  const ctx=canvas.getContext('2d');if(!ctx)return;ctx.scale(dpr,dpr);ctx.clearRect(0,0,width,height);
+  const l=62,r=14,t=12,b=32,W=Math.max(1,width-l-r),H=Math.max(1,height-t-b);
+  const maxValue=Math.max(0,...lines.flatMap(x=>data.map(row=>row[x.key]??0)));
+  // Nice linear ticks, with an origin and a nonzero scale even for an all-zero series.
+  const rawStep=(maxValue||1)/4;
+  const magnitude=10**Math.floor(Math.log10(rawStep)),scaled=rawStep/magnitude;
+  const step=([1,2,2.5,5,10].find(v=>v>=scaled)||10)*magnitude,ceil=step*4;
+  const x=i=>l+(data.length===1?W/2:W*i/(data.length-1)),y=v=>t+H-H*v/ceil;
+  const axis=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:1});
+  ctx.font='11px system-ui';ctx.fillStyle='#526b79';ctx.textAlign='right';ctx.textBaseline='middle';ctx.strokeStyle='#dce4e9';ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){const yy=y(step*i);ctx.beginPath();ctx.moveTo(l,yy);ctx.lineTo(l+W,yy);ctx.stroke();ctx.fillText(axis.format(step*i),l-8,yy);}
+  const stride=Math.max(1,Math.ceil(data.length/Math.max(2,Math.floor(W/85))));
+  ctx.textAlign='center';ctx.textBaseline='top';
+  const labelIndices=[...new Set([...data.map((_,i)=>i).filter(i=>i%stride===0&&i<data.length-stride/2),data.length-1])];
+  for(const i of labelIndices)ctx.fillText(data[i].period,Math.min(width-24,Math.max(24,x(i))),t+H+8);
+  for(const line of lines){
+    ctx.strokeStyle=line.color;ctx.fillStyle=line.color;ctx.lineWidth=2.4;ctx.lineJoin='round';ctx.beginPath();let started=false;
+    for(let i=0;i<data.length;i++){const n=data[i][line.key];if(n===null){started=false;continue;}if(started)ctx.lineTo(x(i),y(n));else{ctx.moveTo(x(i),y(n));started=true;}}
+    ctx.stroke();
+    if(data.length<=36)for(let i=0;i<data.length;i++){const n=data[i][line.key];if(n!==null){ctx.beginPath();ctx.arc(x(i),y(n),2.5,0,Math.PI*2);ctx.fill();}}
+  }
+}
+function evmDraw(){
+  if(!evmResult||evmEl('performancePanel').hidden)return;
+  evmDrawChart(evmEl('evmChart'),evmResult.series,[{key:'cumulative_pv',color:'#3266a0'},{key:'cumulative_ev',color:'#0b866c'},{key:'cumulative_ac',color:'#b35e2b'}]);
+  if(evmResult.hasCash)evmDrawChart(evmEl('evmCashChart'),evmResult.series,[{key:'cumulative_planned_cash',color:'#3266a0'},{key:'cumulative_actual_cash',color:'#b35e2b'}]);
+}
+function evmCalculate(){
+  evmReset();
+  try{
+    const data=parsePerformanceCSV(evmEl('evmCSV').value);
+    const result=calculatePerformance(data,evmEl('evmBAC').value);
+    evmResult=result;
+    evmEl('evmReportDate').textContent=result.summary.reportPeriod||'No reported periods';
+    evmRenderMetrics(result.summary,result.hasCash);evmRenderTable(result);
+    evmEl('evmWarnings').textContent=result.warnings.length?result.warnings.join(' '):'Inputs are user-supplied period increments. Forecasts use cumulative EVM at the last reported month.';
+    evmEl('evmCashPanel').hidden=!result.hasCash;evmEl('evmResults').hidden=false;evmEl('evmExport').disabled=false;
+    evmDraw();evmStatus('Calculated '+result.series.length+' monthly periods.');
+  }catch(err){evmReset();evmStatus(err.message,true);}
+}
+function evmDownload(text,filename){
+  const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));
+  const a=evmText('a','');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function initPerformanceUI(){
+  evmEl('evmRun').onclick=evmCalculate;
+  evmEl('evmDemo').onclick=()=>{evmEl('evmBAC').value='1000000';evmEl('evmCurrency').value='SAR';evmEl('evmCSV').value=performanceDemoCSV;evmEl('evmFile').value='';evmCalculate();};
+  evmEl('evmTemplate').onclick=()=>evmDownload(performanceDemoCSV,'monthly-performance-sample.csv');
+  evmEl('evmExport').onclick=()=>{
+    if(!evmResult)return;
+    const cols=[...evmColumns,...(evmResult.hasCash?evmCashColumns:[])].map(([f])=>f);
+    evmDownload(toCSV(evmResult.series.map(r=>Object.fromEntries(cols.map(c=>[c,typeof r[c]==='number'?Number(r[c].toFixed(6)):r[c]]))),cols),'monthly-performance-report.csv');
+  };
+  for(const id of ['evmCSV','evmBAC','evmCurrency'])evmEl(id).addEventListener('input',()=>{evmReset();evmStatus('Inputs changed. Recalculate performance.');});
+  evmEl('evmFile').addEventListener('change',async e=>{
+    const file=e.target.files[0];if(!file)return;evmReset();
+    try{if(file.size>2*1024*1024)throw new Error('CSV exceeds 2 MB.');evmEl('evmCSV').value=await file.text();evmStatus('CSV imported. Calculate performance.');}
+    catch(err){evmStatus(err.message,true);}
+  });
+  window.addEventListener('resize',evmDraw);
+}
+function showPerformanceUI(){evmDraw();}
+
 const $=id=>document.getElementById(id);
 const state={mode:'audit',current:null,reference:null,rows:[],linkRows:[],page:0,columns:[],ready:false};
 const pageSize=100;
@@ -322,13 +569,18 @@ for(const which of ['current','reference']){
 }
 function mode(next){
   state.mode=next;
-  const isAudit=next==='audit';
-  $('auditTab').classList.toggle('active',isAudit);$('compareTab').classList.toggle('active',!isAudit);
-  $('auditTab').setAttribute('aria-selected',String(isAudit));$('compareTab').setAttribute('aria-selected',String(!isAudit));
+  const isAudit=next==='audit', isPerformance=next==='performance';
+  $('scheduleInputs').hidden=isPerformance;$('performancePanel').hidden=!isPerformance;$('demo').hidden=isPerformance;
+  $('pageTitle').textContent=isPerformance?'Cost & earned value':'Schedule review';
+  $('pageDescription').textContent=isPerformance?'Analyze monthly cost performance, earned value and cash outflow.':'Review Primavera P6 XER exports and compare schedule updates.';
+  $('performanceTab').classList.toggle('active',isPerformance);$('performanceTab').setAttribute('aria-selected',String(isPerformance));
+  $('auditTab').classList.toggle('active',isAudit);$('compareTab').classList.toggle('active',next==='compare');
+  $('auditTab').setAttribute('aria-selected',String(isAudit));$('compareTab').setAttribute('aria-selected',String(next==='compare'));
   $('referenceWrap').hidden=isAudit;$('referenceSelectWrap').hidden=isAudit||$('referenceProject').options.length<=1;$('thresholds').hidden=!isAudit;
-  clearResults();status(isAudit?'Load a schedule and run the health check.':'Load the current and reference schedules.');
+  clearResults();if(isPerformance){showPerformanceUI();return;}status(isAudit?'Load a schedule and run the health check.':'Load the current and reference schedules.');
 }
-$('auditTab').onclick=()=>mode('audit');$('compareTab').onclick=()=>mode('compare');
+$('auditTab').onclick=()=>mode('audit');$('compareTab').onclick=()=>mode('compare');$('performanceTab').onclick=()=>mode('performance');
+initPerformanceUI();
 $('demo').onclick=()=>{
   $('currentFile').value='';$('referenceFile').value='';
   setData('current',parseXER(updatedDemoXER),'Fictional sample — updated');

@@ -2,7 +2,15 @@
 
 **Version 0.6.0 · Local-first project controls**
 
-A lightweight, browser-based schedule review utility for construction and project controls professionals working with Primavera P6 XER exports.
+A free, open-source browser-based schedule review utility for planning engineers, construction teams and project controls professionals working with Primavera P6 XER exports.
+
+**[Try the live demo — no installation or account required](https://mahmoodselim70-oss.github.io/planning-toolkit/)** · [Download offline version](https://github.com/mahmoodselim70-oss/planning-toolkit/releases/latest) · [دليل الاستخدام بالعربي](docs/quick-start-ar.md)
+
+### Try a 3-minute planning exercise
+
+Open the demo, choose **Update reconciliation** and click **Load sample project**. The fictional water-network schedule demonstrates an actual quantity increase of **+200** and an actual cost increase of **+20,000** for activity A120 / resource EXC. Switch the measure and export the CSV for review in Excel.
+
+**[Share your test result or suggest the next feature](https://github.com/mahmoodselim70-oss/planning-toolkit/issues/6).** Real feedback from planning engineers is especially welcome; no real project file is required. Please use fictional or authorized anonymized data for public reports.
 
 ## Why this project exists
 
@@ -27,11 +35,11 @@ Planning engineers frequently need to inspect schedule exports and compare progr
 - Summarize and compare resource quantities and costs by unique resource code without aggregating incompatible quantities.
 - Reconcile monthly updates at activity × resource level, including before/after quantities and costs, added/removed pairs, decreases, incomplete data and diagnostic CSVs.
 - Filter, search, and export review findings in CSV format.
-- Use a fully fictional water-network example to explore both review modes without sharing project data.
+- Use a fully fictional water-network example to explore the schedule review modes without sharing project data.
 
 ## Quick start
 
-1. Download or clone this repository.
+1. Use the [live demo](https://mahmoodselim70-oss.github.io/planning-toolkit/) or download/clone this repository.
 2. Open **standalone.html** in a modern desktop browser. It contains the HTML, CSS and JavaScript needed to run offline.
 3. Choose **Load sample project**, or choose your own XER export and select **Run review**.
 4. For update comparisons, choose **Compare updates**, select a reference XER and a current XER, then run the review.

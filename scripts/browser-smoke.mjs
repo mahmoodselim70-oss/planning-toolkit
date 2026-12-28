@@ -58,6 +58,7 @@ try{
   await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
   await call('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
   await navigate('http://127.0.0.1:'+server.address().port+'/');
+  await check("document.querySelector('.community-links a[href$=\"/issues/6\"]')?.textContent==='Share feedback' && document.querySelector('.community-links a[lang=ar]')!==null",'community links and Arabic guide');
   await click('demo');
   await check("!document.getElementById('results').hidden && document.querySelectorAll('#metrics .metric').length===18",'health check sample');
   await click('compareTab');await click('run');

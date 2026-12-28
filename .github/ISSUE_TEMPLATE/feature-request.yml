@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest a project controls workflow or improvement
+title: "[Feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What planning or project controls problem are you trying to solve?
+      description: Describe the workflow and its current friction.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Suggested behavior
+      description: Describe inputs, outputs, validation requirements and an example using fictional data.
+    validations:
+      required: true
+  - type: textarea
+    id: limitations
+    attributes:
+      label: Assumptions or limitations
+      description: Mention relevant units, currency, data formats, scope or calendar rules.

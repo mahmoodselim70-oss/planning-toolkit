@@ -15,7 +15,7 @@ const directory=await mkdtemp(join(tmpdir(),'pt-browser-'));
 const proc=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1','--user-data-dir='+join(directory,'profile'),'about:blank'],{stdio:['ignore','ignore','pipe']});
 let stderr='',socket,server;
 proc.stderr.on('data',b=>{stderr=(stderr+b).slice(-4000);});
-const knownFiles=new Set(['index.html','standalone.html','src/app.mjs','src/core.mjs','src/demo.mjs','src/evm.mjs','src/evm-ui.mjs','src/analysis.mjs','src/analysis-ui.mjs','src/style.css']);
+const knownFiles=new Set(['index.html','standalone.html','src/app.mjs','src/core.mjs','src/demo.mjs','src/evm.mjs','src/evm-ui.mjs','src/analysis.mjs','src/analysis-ui.mjs','src/reconcile.mjs','src/reconcile-ui.mjs','src/style.css']);
 async function until(fn,description,timeout=15000){
   const end=Date.now()+timeout;
   while(Date.now()<end){try{const x=await fn();if(x)return x;}catch{}if(proc.exitCode!==null)throw new Error('Browser exited: '+stderr);await pause(120);}
@@ -67,6 +67,8 @@ try{
   await click('scenarioRun');await check("!document.getElementById('scenarioTableWrap').hidden && document.querySelectorAll('#scenarioMetrics .metric').length===8",'delay scenario');
   await click('riskRun');await check("!document.getElementById('riskDistribution').hidden && document.querySelectorAll('#riskMetrics .metric').length===6",'risk distribution');
   await click('resourcesTab');await click('run');await check("!document.getElementById('resourcePanel').hidden && document.querySelectorAll('#resourceBody tr').length===2",'resource report');
+  await click('reconcileTab');await click('run');
+  await check("!document.getElementById('reconcilePanel').hidden && document.querySelector('#reconcileBody').textContent.includes('EXC') && document.querySelector('#reconcileBody').textContent.includes('+200')",'activity-resource update reconciliation');
   // Exercise the actual file input route and verify uploaded text is not inserted as HTML.
   const xer=join(directory,'sample.xer');await writeFile(xer,updatedDemoXER.replace('Prepare handover documents','<img src=x onerror=alert(1)>'));
   await click('auditTab');await setFile('#currentFile',xer);
@@ -81,9 +83,14 @@ try{
   await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await check("document.documentElement.scrollWidth <= innerWidth + 2",'mobile EVM horizontal overflow');
   await click('timelineTab');await click('run');await check("document.documentElement.scrollWidth <= innerWidth + 2",'mobile timeline horizontal overflow');
+  await click('reconcileTab');await click('run');await check("!document.getElementById('reconcilePanel').hidden && document.documentElement.scrollWidth <= innerWidth + 2",'mobile reconciliation horizontal overflow');
   // The inline standalone edition must also boot directly from disk.
   await navigate(pathToFileURL(resolve('standalone.html')).href);await click('performanceTab');await click('evmDemo');
   await check("!document.getElementById('evmResults').hidden && document.getElementById('evmReportDate').textContent==='2027-03'",'offline standalone EVM');
+  await click('reconcileTab');await click('demo');
+  await check("!document.getElementById('reconcilePanel').hidden && document.querySelector('#reconcileBody').textContent.includes('+200')",'offline standalone reconciliation');
+  await evaluate("document.getElementById('reconcileMeasure').value='actualCost'; document.getElementById('reconcileMeasure').dispatchEvent(new Event('change')); true");
+  await check("document.querySelector('#reconcileBody').textContent.includes('+20,000')",'offline actual cost measure switch');
   assert.deepEqual(exceptions,[],'uncaught page exceptions');
   console.log('Browser smoke checks passed: all review tabs, real file import, escaped uploaded text, responsive layout and local standalone execution.');
 }finally{

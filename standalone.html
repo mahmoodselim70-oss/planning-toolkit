@@ -11,12 +11,13 @@ nav{flex-wrap:wrap;gap:4px 18px}.performance-inputs{display:grid;grid-template-c
 .gantt-toggle{display:inline-flex;align-items:center;gap:8px;padding:6px}.gantt-toggle input{width:auto}.gantt-grid{min-width:720px}.gantt-axis-row,.gantt-row{display:grid;grid-template-columns:175px minmax(390px,1fr) 100px;gap:10px;align-items:center}.gantt-axis-row{font-size:12px;background:#eef3f5;padding:9px 7px;color:#435966}.gantt-axis-row #ganttAxis{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;font-size:10px;gap:4px}.gantt-row{padding:9px 7px;border-bottom:1px solid #e8edf0;font-size:12px;min-height:55px}.gantt-label strong{display:block;font-size:12px;color:#194e5b}.gantt-label span{display:block;overflow-wrap:anywhere;color:#536776}.gantt-track{position:relative;height:38px;background:repeating-linear-gradient(90deg,#edf2f5 0,#edf2f5 1px,transparent 1px,transparent 25%);border-bottom:1px solid #e8edf0}.gantt-bar{position:absolute;height:11px;border-radius:3px;min-width:2px;top:6px;background:#3266a0}.gantt-bar.current{top:22px;background:#0b866c}.gantt-bar.milestone{width:9px!important;height:9px;transform:translateX(-50%) rotate(45deg);border-radius:1px}.gantt-delta{text-align:right;font-variant-numeric:tabular-nums}.risk-inputs{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}#logicMetrics,#riskMetrics{margin-top:15px}#riskStatus,#logicNote{font-size:13px}.histogram{display:flex;align-items:flex-end;gap:3px;min-width:480px;height:180px;padding:4px 0 0}.hist-bin{flex:1;min-width:0;display:grid;grid-template-rows:150px auto;gap:3px}.hist-track{height:150px;display:flex;align-items:flex-end;justify-content:center;background:#f2f5f7;border-bottom:1px solid #cdd9dd}.hist-bar{width:75%;min-height:0;background:#0b866c;border-radius:3px 3px 0 0;position:relative}.hist-bar span{display:block;position:absolute;top:-17px;width:100%;font-size:10px;text-align:center;color:#395565}.hist-label{font-size:10px;color:#536776;text-align:center;font-variant-numeric:tabular-nums}.resource-unknown{color:#71818b}#resourceBody td:not(:first-child){white-space:nowrap}
 
 #scenarioMetrics{margin-top:15px}#scenarioStatus{font-size:13px}
+.reconcile-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0}.reconcile-filters label{display:grid;gap:5px}.reconcile-cell strong{display:block;color:#194e5b}.reconcile-cell span{display:block;color:#536776;font-size:12px}.reconcile-num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}.reconcile-status{display:inline-block;padding:3px 8px;border-radius:4px;background:#eef3f5;font-weight:600;white-space:nowrap}.reconcile-status.Modified{background:#e1f0ee;color:#066b62}.reconcile-status.Added{background:#dcece4;color:#175b39}.reconcile-status.Removed{background:#fde9e7;color:#91362d}.reconcile-status.Unverified{background:#fff1d3;color:#815309}#reconcileBody td{max-width:260px}@media(max-width:620px){.reconcile-filters{grid-template-columns:1fr}}
 </style></head>
 <body>
 <header><div class="brand"><span class="mark" aria-hidden="true">▥</span><div>Planning Toolkit Lite<small>PROJECT CONTROLS</small></div></div><span class="local"><span class="dot"></span> Local processing</span></header>
 <main>
 <section class="intro"><div><h1 id="pageTitle">Schedule review</h1><p id="pageDescription">Review Primavera P6 XER exports and compare schedule updates.</p></div><button id="demo" class="secondary">Load sample project</button></section>
-<nav aria-label="Review mode"><button class="tab active" id="auditTab" aria-selected="true">Health check</button><button class="tab" id="compareTab" aria-selected="false">Compare updates</button><button class="tab" id="performanceTab" aria-selected="false">Cost &amp; EVM</button><button class="tab" id="timelineTab" aria-selected="false">Timeline &amp; logic</button><button class="tab" id="resourcesTab" aria-selected="false">Resources</button></nav>
+<nav aria-label="Review mode"><button class="tab active" id="auditTab" aria-selected="true">Health check</button><button class="tab" id="compareTab" aria-selected="false">Compare updates</button><button class="tab" id="performanceTab" aria-selected="false">Cost &amp; EVM</button><button class="tab" id="timelineTab" aria-selected="false">Timeline &amp; logic</button><button class="tab" id="resourcesTab" aria-selected="false">Resources</button><button class="tab" id="reconcileTab" aria-selected="false">Update reconciliation</button></nav>
 <section id="scheduleInputs" class="panel"><div class="files"><label class="upload"><span>Current schedule</span><input id="currentFile" type="file" accept=".xer,.txt"><small id="currentName">No XER selected</small></label><label id="currentSelectWrap" class="selectwrap" hidden><span>Current project</span><select id="currentProject"></select></label><label id="referenceWrap" class="upload" hidden><span>Reference schedule</span><input id="referenceFile" type="file" accept=".xer,.txt"><small id="referenceName">No XER selected</small><button type="button" id="clearReference" class="secondary">Clear reference</button></label><label id="referenceSelectWrap" class="selectwrap" hidden><span>Reference project</span><select id="referenceProject"></select></label></div>
 <div id="thresholds"><label>Hours / day<input id="hours" type="number" min="0.1" step="0.1" value="8"></label><label>High float (days)<input id="float" type="number" min="0" value="44"></label><label>Long duration (days)<input id="duration" type="number" min="0" value="44"></label></div>
 <div class="actions"><button id="run">Run review</button><button id="export" class="secondary" disabled>Export CSV</button><button id="exportLinks" class="secondary" hidden>Export relationship issues</button></div>
@@ -77,6 +78,17 @@ nav{flex-wrap:wrap;gap:4px 18px}.performance-inputs{display:grid;grid-template-c
   <div id="resourceMetrics" class="metrics"></div><p id="resourceNote" class="notice"></p>
   <div class="panel"><div class="tablehead"><h2>Resource assignment totals</h2><div class="filter"><input id="resourceSearch" type="search" placeholder="Search resource code or name" aria-label="Search resources"><button id="resourceExport" class="secondary" disabled>Export CSV</button></div></div>
   <div class="tablewrap"><table><thead id="resourceHead"></thead><tbody id="resourceBody"></tbody></table></div><p class="pagination"><button id="resourcePrev" class="secondary">Previous</button><span id="resourcePage"></span><button id="resourceNext" class="secondary">Next</button></p></div>
+</section>
+<section id="reconcilePanel" hidden>
+  <div id="reconcileMetrics" class="metrics"></div><p id="reconcileNote" class="notice"></p>
+  <div class="panel">
+    <div class="tablehead"><h2>Activity × resource changes</h2><div class="filter"><input id="reconcileSearch" type="search" placeholder="Activity or resource" aria-label="Search activity-resource pairs"></div></div>
+    <div class="reconcile-filters"><label>Measure<select id="reconcileMeasure"><option value="actualQty">Actual quantity</option><option value="remainingQty">Remaining quantity</option><option value="plannedQty">Planned quantity</option><option value="actualCost">Actual cost</option><option value="remainingCost">Remaining cost</option><option value="budgetCost">Budget cost</option></select></label><label>Show<select id="reconcileFilter"><option value="nonunchanged">All changes &amp; unverified</option><option value="changedMeasure">Selected measure changes</option><option value="negativeMeasure">Selected measure decreases</option><option value="incomplete">Incomplete data</option><option value="Added">Added pairs</option><option value="Removed">Removed pairs</option><option value="">All pairs</option></select></label></div>
+    <div class="actions"><button id="reconcileExport" class="secondary" disabled>Export all pairs CSV</button><button id="reconcileFilterExport" class="secondary" disabled>Export filtered measure CSV</button><button id="reconcileDiagnosticsExport" class="secondary" disabled>Export excluded records CSV</button></div>
+    <div class="tablewrap"><table><thead><tr><th>Activity</th><th>Resource</th><th>Status</th><th>Reference</th><th>Current</th><th>Change</th><th>Notes</th></tr></thead><tbody id="reconcileBody"></tbody></table></div>
+    <p class="pagination"><button id="reconcilePrev" class="secondary">Previous</button><span id="reconcilePage"></span><button id="reconcileNext" class="secondary">Next</button></p>
+    <p class="footnote">Values are per activity and resource, not project-wide mixed-unit quantity totals. Negative movement can be a correction or reversal; investigate rather than treating it as an error.</p>
+  </div>
 </section></main><footer>Independent open-source utility · Not affiliated with Oracle or Primavera · Review findings before taking schedule actions.</footer>
 <script type="module">
 /**
@@ -914,6 +926,184 @@ function initAdvancedUI(){
   advEl('resourceExport').onclick=()=>{if(advState.resources)advDownload(advState.resources.rows,advResourceColumns.map(([k])=>k),'resource-assignment-summary.csv');};
 }
 
+/** Activity × resource update reconciliation; no mutation of either source schedule. */
+const RECON_FIELDS=[
+  {key:'plannedQty',label:'Planned quantity',columns:['target_qty'],kind:'quantity'},
+  {key:'actualQty',label:'Actual quantity',columns:['act_reg_qty','act_ot_qty'],kind:'quantity'},
+  {key:'remainingQty',label:'Remaining quantity',columns:['remain_qty'],kind:'quantity'},
+  {key:'budgetCost',label:'Budget cost',columns:['target_cost'],kind:'cost'},
+  {key:'actualCost',label:'Actual cost',columns:['act_reg_cost','act_ot_cost'],kind:'cost'},
+  {key:'remainingCost',label:'Remaining cost',columns:['remain_cost'],kind:'cost'}
+];
+const reconText=v=>String(v??'').trim();
+function reconNum(v){
+  const s=reconText(v);
+  return /^[+\-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+\-]?\d+)?$/i.test(s)&&Number.isFinite(Number(s))?Number(s):null;
+}
+const reconRound=n=>Number(n.toFixed(6));
+function reconIndex(records,idField,codeField){
+  const ids=new Map(), duplicateIds=new Set(),codes=new Map();
+  for(const r of records){
+    const id=reconText(r[idField]),code=reconText(r[codeField]);
+    if(id){if(ids.has(id))duplicateIds.add(id);else ids.set(id,r);}
+    if(code)codes.set(code,(codes.get(code)||0)+1);
+  }
+  return {ids,duplicateIds,codes};
+}
+function reconIdentity(index,id,codeField){
+  const row=index.ids.get(id),code=reconText(row?.[codeField]);
+  if(!id||!row)return {row:null,code:'',reason:'Missing or unresolved identifier'};
+  if(index.duplicateIds.has(id))return {row,code,reason:'Duplicate internal ID'};
+  if(!code)return {row,code,reason:'Missing stable code'};
+  if(index.codes.get(code)!==1)return {row,code,reason:'Duplicate stable code'};
+  return {row,code,reason:''};
+}
+function reconcileGroups(data,side){
+  const taskIndex=reconIndex(data.activities||[],'task_id','task_code');
+  const resourceIndex=reconIndex(data.resources||[],'rsrc_id','rsrc_short_name');
+  const groups=new Map(),uncertainActivities=new Set(),diagnostics=[];let globalUncertainty=false;
+  const addDiagnostic=(assignment,activityCode,reason)=>{
+    diagnostics.push({side,activityCode,task_id:reconText(assignment.task_id),rsrc_id:reconText(assignment.rsrc_id),reason});
+    if(activityCode)uncertainActivities.add(activityCode);else globalUncertainty=true;
+  };
+  for(const a of data.assignments||[]){
+    const task=reconIdentity(taskIndex,reconText(a.task_id),'task_code');
+    const resource=reconIdentity(resourceIndex,reconText(a.rsrc_id),'rsrc_short_name');
+    if(task.reason){
+      // Duplicate internal activity IDs can point at different codes; do not assume which.
+      addDiagnostic(a,task.reason==='Duplicate internal ID'?'':task.code,'Activity: '+task.reason);continue;
+    }
+    if(resource.reason){addDiagnostic(a,task.code,'Resource: '+resource.reason);continue;}
+    const key=JSON.stringify([task.code,resource.code]);
+    if(!groups.has(key)){
+      const group={activityCode:task.code,activityName:reconText(task.row.task_name),resourceCode:resource.code,
+        resourceName:reconText(resource.row.rsrc_name),resourceType:reconText(resource.row.rsrc_type),count:0};
+      for(const f of RECON_FIELDS)group[f.key]=f.columns.every(c=>data.assignmentFields.includes(c))?0:null;
+      groups.set(key,group);
+    }
+    const group=groups.get(key);group.count++;
+    for(const field of RECON_FIELDS){
+      if(group[field.key]===null)continue;
+      const values=field.columns.map(c=>reconNum(a[c]));
+      if(values.some(v=>v===null)){group[field.key]=null;continue;}
+      const sum=group[field.key]+values.reduce((s,v)=>s+v,0);
+      group[field.key]=Number.isFinite(sum)?sum:null;
+    }
+  }
+  return {groups,uncertainActivities,globalUncertainty,diagnostics};
+}
+// Keep potential orphan assignments in the selected scope for diagnostics.
+// Assignments of known activities belonging to another project remain excluded.
+function preserveReconciliationOrphans(full,selected){
+  const allIds=new Set((full.activities||[]).map(a=>reconText(a.task_id)).filter(Boolean));
+  const projectIds=new Set((selected.activities||[]).map(a=>reconText(a.proj_id)));
+  const originals=new Set(selected.assignments||[]);
+  const orphans=(full.assignments||[]).filter(a=>!originals.has(a)&&!allIds.has(reconText(a.task_id))&&
+    (!reconText(a.proj_id)||projectIds.has(reconText(a.proj_id))));
+  return {...selected,assignments:[...(selected.assignments||[]),...orphans]};
+}
+function reconcileActivityResources(reference,current){
+  const valid=d=>d?.hasAssignments&&d?.hasResources&&['task_id','rsrc_id'].every(c=>d.assignmentFields?.includes(c));
+  if(!valid(reference)||!valid(current))return {available:false,rows:[],diagnostics:[],summary:null,reason:'Both XER files must include TASKRSRC with task_id/rsrc_id and RSRC metadata for stable resource matching.'};
+  const a=reconcileGroups(reference,'Reference'),b=reconcileGroups(current,'Current'),rows=[];
+  for(const key of new Set([...a.groups.keys(),...b.groups.keys()])){
+    const from=a.groups.get(key),to=b.groups.get(key),base=to||from;
+    const unknownA=a.globalUncertainty||a.uncertainActivities.has(base.activityCode);
+    const unknownB=b.globalUncertainty||b.uncertainActivities.has(base.activityCode);
+    const typeChanged=!!(from?.resourceType&&to?.resourceType&&from.resourceType!==to.resourceType);
+    const row={activityCode:base.activityCode,activityName:base.activityName,resourceCode:base.resourceCode,resourceName:base.resourceName,
+      referenceResourceType:from?.resourceType||'',currentResourceType:to?.resourceType||'',referenceCount:unknownA?null:from?.count??0,currentCount:unknownB?null:to?.count??0,
+      status:'Unchanged',incomplete:false,notes:''};
+    let comparable=0,changed=0;
+    for(const field of RECON_FIELDS){
+      const x=unknownA?null:from?from[field.key]:0,y=unknownB?null:to?to[field.key]:0;
+      const delta=x===null||y===null||(typeChanged&&field.kind==='quantity')?null:y-x;
+      row[field.key+'Before']=x;row[field.key+'After']=y;
+      row[field.key+'Delta']=delta!==null&&Number.isFinite(delta)?reconRound(delta):null;
+      if(row[field.key+'Delta']!==null){comparable++;if(row[field.key+'Delta']!==0)changed++;}
+    }
+    row.incomplete=comparable<RECON_FIELDS.length;
+    const notes=[];
+    if(unknownA||unknownB)notes.push('Unresolved identity may make '+[unknownA?'reference':'',unknownB?'current':''].filter(Boolean).join(' and ')+' totals incomplete');
+    if(typeChanged)notes.push('Resource type changed; quantity deltas withheld');
+    if(from&&to&&from.count!==to.count)notes.push('Assignment record count changed');
+    if(row.incomplete&&!unknownA&&!unknownB&&!typeChanged)notes.push('Some amount fields unavailable');
+    row.notes=notes.join('; ');
+    if(unknownA||unknownB)row.status='Unverified';
+    else if(!from)row.status='Added';
+    else if(!to)row.status='Removed';
+    else if(changed||from.count!==to.count||typeChanged)row.status='Modified';
+    else if(row.incomplete)row.status='Unverified';
+    row.comparableMetrics=comparable;rows.push(row);
+  }
+  rows.sort((x,y)=>x.activityCode.localeCompare(y.activityCode,undefined,{numeric:true})||x.resourceCode.localeCompare(y.resourceCode,undefined,{numeric:true}));
+  const diagnostics=[...a.diagnostics,...b.diagnostics];
+  const statusCounts=Object.fromEntries(['Modified','Added','Removed','Unverified','Unchanged'].map(s=>[s,rows.filter(r=>r.status===s).length]));
+  return {available:true,rows,diagnostics,summary:{pairs:rows.length,...statusCounts,incomplete:rows.filter(r=>r.incomplete).length,
+    negativeActualQty:rows.filter(r=>r.actualQtyDelta!==null&&r.actualQtyDelta<0).length,
+    negativeActualCost:rows.filter(r=>r.actualCostDelta!==null&&r.actualCostDelta<0).length,
+    excludedReference:a.diagnostics.length,excludedCurrent:b.diagnostics.length}};
+}
+
+const recEl=id=>document.getElementById(id);
+const recNode=(tag,text,klass)=>{const e=document.createElement(tag);e.textContent=String(text??'');if(klass)e.className=klass;return e;};
+const recFmt=new Intl.NumberFormat('en-US',{maximumFractionDigits:6});
+const recVal=v=>v===null||v===undefined?'—':recFmt.format(v);
+const recState={data:null,page:0};
+const recBase=['activityCode','activityName','resourceCode','resourceName','referenceResourceType','currentResourceType','status','referenceCount','currentCount','incomplete','comparableMetrics','notes'];
+function recDownload(rows,cols,name){
+  const clean=rows.map(r=>Object.fromEntries(cols.map(c=>[c,typeof r[c]==='number'?Number(r[c].toFixed(6)):r[c]])));
+  const url=URL.createObjectURL(new Blob([toCSV(clean,cols)],{type:'text/csv;charset=utf-8'}));
+  const a=recNode('a','');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function recSelection(){
+  const field=RECON_FIELDS.find(f=>f.key===recEl('reconcileMeasure').value)||RECON_FIELDS[1];
+  const filter=recEl('reconcileFilter').value,q=recEl('reconcileSearch').value.trim().toLowerCase();
+  const rows=(recState.data?.rows||[]).filter(r=>{
+    if(q&&![r.activityCode,r.activityName,r.resourceCode,r.resourceName].some(x=>x.toLowerCase().includes(q)))return false;
+    if(filter==='nonunchanged')return r.status!=='Unchanged';
+    if(filter==='changedMeasure')return r[field.key+'Delta']!==null&&r[field.key+'Delta']!==0;
+    if(filter==='negativeMeasure')return r[field.key+'Delta']!==null&&r[field.key+'Delta']<0;
+    if(filter==='incomplete')return r.incomplete;
+    return !filter||r.status===filter;
+  });
+  return {field,rows};
+}
+function renderReconciliation(){
+  if(!recState.data)return;
+  const {field,rows}=recSelection(),pages=Math.max(1,Math.ceil(rows.length/100));recState.page=Math.min(pages-1,Math.max(0,recState.page));
+  const body=rows.slice(recState.page*100,(recState.page+1)*100).map(r=>{
+    const tr=recNode('tr',''),act=recNode('td','','reconcile-cell'),res=recNode('td','','reconcile-cell'),status=recNode('td','');
+    act.append(recNode('strong',r.activityCode),recNode('span',r.activityName));
+    res.append(recNode('strong',r.resourceCode),recNode('span',r.resourceName),recNode('span',r.currentResourceType||r.referenceResourceType));
+    status.append(recNode('span',r.status,'reconcile-status '+r.status));
+    const delta=r[field.key+'Delta'];
+    tr.append(act,res,status,recNode('td',recVal(r[field.key+'Before']),'reconcile-num'),recNode('td',recVal(r[field.key+'After']),'reconcile-num'),recNode('td',delta===null?'—':(delta>0?'+':'')+recVal(delta),'reconcile-num'),recNode('td',r.notes||'—'));return tr;
+  });
+  if(!body.length){const tr=recNode('tr',''),td=recNode('td','No matching activity-resource pairs.');td.colSpan=7;tr.append(td);body.push(tr);}
+  recEl('reconcileBody').replaceChildren(...body);
+  recEl('reconcilePage').textContent='Page '+(recState.page+1)+' of '+pages+' · '+rows.length+' pairs';
+  recEl('reconcilePrev').disabled=recState.page===0;recEl('reconcileNext').disabled=recState.page+1>=pages;
+  recEl('reconcileFilterExport').disabled=!rows.length;
+}
+function resetReconcileUI(){recState.data=null;recState.page=0;recEl('reconcilePanel').hidden=true;}
+function showReconciliation(reference,current){
+  const data=reconcileActivityResources(reference,current);recState.data=data;recState.page=0;
+  recEl('reconcileSearch').value='';recEl('reconcileMeasure').value='actualQty';recEl('reconcileFilter').value='nonunchanged';
+  const s=data.summary,metrics=s?[['Activity-resource pairs',s.pairs],['Modified',s.Modified],['Added',s.Added],['Removed',s.Removed],['Unverified',s.Unverified],['Incomplete amounts',s.incomplete],['Actual quantity decreases',s.negativeActualQty],['Actual cost decreases',s.negativeActualCost],['Excluded reference rows',s.excludedReference],['Excluded current rows',s.excludedCurrent]]:[];
+  recEl('reconcileMetrics').replaceChildren(...metrics.map(([label,v])=>{const card=recNode('div','','metric');card.append(recNode('span',label),recNode('strong',v));return card;}));
+  recEl('reconcileNote').textContent=data.available?'Matches unique activity codes and unique RSRC short names; multiple assignments in a pair are summed. Missing values stay unknown; unresolved identity can suppress totals for the affected activity. Confirm matching project scope, units and currency. Added/removed refers to assignment pairs, not individual assignment records.':'Unavailable: '+data.reason;
+  recEl('reconcileExport').disabled=!data.rows.length;recEl('reconcileDiagnosticsExport').disabled=!data.diagnostics.length;
+  renderReconciliation();recEl('reconcilePanel').hidden=false;return data;
+}
+function initReconcileUI(){
+  for(const id of ['reconcileSearch','reconcileMeasure','reconcileFilter'])recEl(id).addEventListener(id==='reconcileSearch'?'input':'change',()=>{recState.page=0;renderReconciliation();});
+  recEl('reconcilePrev').onclick=()=>{recState.page--;renderReconciliation();};recEl('reconcileNext').onclick=()=>{recState.page++;renderReconciliation();};
+  recEl('reconcileExport').onclick=()=>{if(recState.data)recDownload(recState.data.rows,[...recBase,...RECON_FIELDS.flatMap(f=>[f.key+'Before',f.key+'After',f.key+'Delta'])],'activity-resource-reconciliation.csv');};
+  recEl('reconcileFilterExport').onclick=()=>{if(recState.data){const {field,rows}=recSelection();const out=rows.map(r=>({...r,measure:field.label,reference:r[field.key+'Before'],current:r[field.key+'After'],difference:r[field.key+'Delta']}));recDownload(out,[...recBase,'measure','reference','current','difference'],'filtered-resource-measure.csv');}};
+  recEl('reconcileDiagnosticsExport').onclick=()=>{if(recState.data)recDownload(recState.data.diagnostics,['side','activityCode','task_id','rsrc_id','reason'],'excluded-resource-assignments.csv');};
+}
+
 const $=id=>document.getElementById(id);
 const state={mode:'audit',current:null,reference:null,rows:[],linkRows:[],page:0,columns:[],ready:false};
 const pageSize=100;
@@ -923,7 +1113,7 @@ const headings={code:'Activity ID',name:'Activity name',project:'Project ID',typ
 function node(tag,value,klass){const el=document.createElement(tag);el.textContent=String(value??'');if(klass)el.className=klass;return el;}
 function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error);}
 function clearResults(){
-  resetAdvancedUI();state.ready=false;state.rows=[];state.linkRows=[];$('results').hidden=true;$('export').disabled=true;$('exportLinks').hidden=true;
+  resetAdvancedUI();resetReconcileUI();state.ready=false;state.rows=[];state.linkRows=[];$('results').hidden=true;$('export').disabled=true;$('exportLinks').hidden=true;
 }
 function setData(which, data, name){
   state[which]=data;$ (which+'Name').textContent=name;
@@ -956,11 +1146,11 @@ $('clearReference').onclick=()=>{
 };
 function mode(next){
   state.mode=next;
-  const isAudit=next==='audit', isPerformance=next==='performance', isTimeline=next==='timeline', isResource=next==='resources';
+  const isAudit=next==='audit', isPerformance=next==='performance', isTimeline=next==='timeline', isResource=next==='resources', isReconcile=next==='reconcile';
   $('scheduleInputs').hidden=isPerformance;$('performancePanel').hidden=!isPerformance;$('demo').hidden=isPerformance;
-  $('pageTitle').textContent=isPerformance?'Cost & earned value':isTimeline?'Timeline & logic':isResource?'Resource analysis':'Schedule review';
-  $('pageDescription').textContent=isPerformance?'Analyze monthly cost performance, earned value and cash outflow.':isTimeline?'Review date variance, remaining network logic and duration risk.':isResource?'Summarize Primavera XER resource assignments without mixing units.':'Review Primavera P6 XER exports and compare schedule updates.';
-  for(const [id,active] of [['performanceTab',isPerformance],['timelineTab',isTimeline],['resourcesTab',isResource]]){$(id).classList.toggle('active',active);$(id).setAttribute('aria-selected',String(active));}
+  $('pageTitle').textContent=isPerformance?'Cost & earned value':isTimeline?'Timeline & logic':isResource?'Resource analysis':isReconcile?'Update reconciliation':'Schedule review';
+  $('pageDescription').textContent=isPerformance?'Analyze monthly cost performance, earned value and cash outflow.':isTimeline?'Review date variance, remaining network logic and duration risk.':isResource?'Summarize Primavera XER resource assignments without mixing units.':isReconcile?'Compare actual, planned and remaining quantities and costs per activity and resource.':'Review Primavera P6 XER exports and compare schedule updates.';
+  for(const [id,active] of [['performanceTab',isPerformance],['timelineTab',isTimeline],['resourcesTab',isResource],['reconcileTab',isReconcile]]){$(id).classList.toggle('active',active);$(id).setAttribute('aria-selected',String(active));}
   $('auditTab').classList.toggle('active',isAudit);$('compareTab').classList.toggle('active',next==='compare');
   $('auditTab').setAttribute('aria-selected',String(isAudit));$('compareTab').setAttribute('aria-selected',String(next==='compare'));
   $('referenceWrap').hidden=isAudit;$('referenceSelectWrap').hidden=isAudit||$('referenceProject').options.length<=1;$('thresholds').hidden=!isAudit;
@@ -968,7 +1158,8 @@ function mode(next){
 }
 $('auditTab').onclick=()=>mode('audit');$('compareTab').onclick=()=>mode('compare');$('performanceTab').onclick=()=>mode('performance');
 $('timelineTab').onclick=()=>mode('timeline');$('resourcesTab').onclick=()=>mode('resources');
-initPerformanceUI();initAdvancedUI();
+$('reconcileTab').onclick=()=>mode('reconcile');
+initPerformanceUI();initAdvancedUI();initReconcileUI();
 $('demo').onclick=()=>{
   $('currentFile').value='';$('referenceFile').value='';
   setData('current',parseXER(updatedDemoXER),'Fictional sample — updated');
@@ -985,9 +1176,10 @@ function run(){
   try{
     if(!state.current)throw new Error('Select the current XER file first.');
     const current=selectProject(state.current,$('currentProject').value);
-    if(state.mode==='timeline'||state.mode==='resources'){
+    if(state.mode==='timeline'||state.mode==='resources'||state.mode==='reconcile'){
       const reference=state.reference?selectProject(state.reference,$('referenceProject').value):null;
       if(new Set(current.activities.map(a=>a.proj_id)).size>1||(reference&&new Set(reference.activities.map(a=>a.proj_id)).size>1))throw new Error('Select one project in each loaded schedule.');
+      if(state.mode==='reconcile'){if(!reference)throw new Error('Select both previous and current XER files for reconciliation.');const result=showReconciliation(preserveReconciliationOrphans(state.reference,reference),preserveReconciliationOrphans(state.current,current));status(result.available?'Reconciliation complete. '+result.rows.length+' activity-resource pairs reviewed.':result.reason,!result.available);return;}
       if(state.mode==='timeline')showTimelineReview(current,reference);else showResourceReview(current,reference);
       status('Review complete. '+current.activities.length+' activities in the selected project.');return;
     }

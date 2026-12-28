@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+- Reconcile previous and current monthly XERs by stable activity and resource codes, with six quantity/cost measures and signed differences.
+- Aggregate multiple assignment records without mixing resource quantities; flag added/removed pairs, decreases and incomplete data.
+- Exclude unresolved identities with diagnostic exports and withhold affected totals rather than guessing.
+- Add searchable, paginated reporting and complete/filtered CSV exports, a reproducible fictional example and regression/browser integration coverage.
+- Add issue templates for authorized synthetic bug reports and feature requests.
+
 ## 0.5.0
 - Add prospective single-activity delay/recovery duration scenarios, network finish impact, float changes and critical-membership changes.
 - Export scenario results without modifying input schedules.

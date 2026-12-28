@@ -63,3 +63,15 @@ test('standalone timeline, risk and resources event wiring',()=>{
   assert.equal(get('resourcePanel').hidden,false);assert.equal(get('resourceBody').children.length,2);assert.equal(get('resourceExport').disabled,false);
   get('clearReference').click();assert.equal(get('resourcePanel').hidden,true);get('run').click();assert.equal(get('resourcePanel').hidden,false);
 });
+test('standalone monthly reconciliation filters and validates reference input',()=>{
+  const get=bundledApp();get('reconcileTab').click();get('demo').click();
+  assert.equal(get('reconcilePanel').hidden,false);assert.equal(get('reconcileMetrics').children.length,10);
+  assert.equal(get('reconcileBody').children.length,1);
+  assert.deepEqual(get('reconcileBody').children[0].children.slice(3,6).map(x=>x.textContent),['350','550','+200']);
+  get('reconcileMeasure').value='actualCost';get('reconcileMeasure').listeners.change();
+  assert.deepEqual(get('reconcileBody').children[0].children.slice(3,6).map(x=>x.textContent),['35,000','55,000','+20,000']);
+  get('reconcileFilter').value='negativeMeasure';get('reconcileFilter').listeners.change();
+  assert.match(get('reconcileBody').children[0].children[0].textContent,/No matching/);
+  assert.equal(get('reconcileFilterExport').disabled,true);assert.equal(get('reconcileExport').disabled,false);
+  get('clearReference').click();assert.equal(get('reconcilePanel').hidden,true);get('run').click();assert.match(get('status').textContent,/both previous and current/);
+});

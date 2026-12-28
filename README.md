@@ -1,6 +1,6 @@
 # Planning Toolkit Lite
 
-**Version 0.5.0 · Local-first project controls**
+**Version 0.6.0 · Local-first project controls**
 
 A lightweight, browser-based schedule review utility for construction and project controls professionals working with Primavera P6 XER exports.
 
@@ -25,6 +25,7 @@ Planning engineers frequently need to inspect schedule exports and compare progr
 - Test prospective single-activity delay/recovery scenarios and report impact on logic finish and critical membership.
 - Run seeded Monte Carlo duration simulations with optimistic, most-likely and pessimistic factors; view P10/P50/P80/P90 and target probability.
 - Summarize and compare resource quantities and costs by unique resource code without aggregating incompatible quantities.
+- Reconcile monthly updates at activity × resource level, including before/after quantities and costs, added/removed pairs, decreases, incomplete data and diagnostic CSVs.
 - Filter, search, and export review findings in CSV format.
 - Use a fully fictional water-network example to explore both review modes without sharing project data.
 
@@ -37,6 +38,7 @@ Planning engineers frequently need to inspect schedule exports and compare progr
 5. For EVM and cash outflow, choose **Cost & EVM** and load the fictional example or import your own monthly CSV.
 6. Choose **Timeline & logic** for Gantt, date variance, simplified CPM and Monte Carlo risk. A reference schedule is optional.
 7. Choose **Resources** for assignment totals and optional reference matching.
+8. Choose **Update reconciliation** to compare the previous and current monthly XERs (one project in each) by activity and resource.
 
 Alternatively, launch the modular source with a local web server:
 
@@ -79,6 +81,21 @@ The Monte Carlo module uses independent triangular multipliers for every positiv
 
 Resource totals are grouped by `TASKRSRC.rsrc_id`. Quantities use target_qty, act_reg_qty + act_ot_qty, and remain_qty where the fields are present; costs use target_cost, act_reg_cost + act_ot_cost, and remain_cost. The app never combines quantities across resource groups. Confirm the underlying native units, currency and scope. Missing amounts remain unavailable; assignments without a resource ID are counted and excluded. Reference comparisons require unique `RSRC.rsrc_short_name` values; raw internal IDs are not treated as stable cross-export identities. Current-only resources and reference-only resources are not interpreted as zero. Role-only assignments are not compared.
 
+## Monthly update reconciliation
+
+Use the **Update reconciliation** tab for a quantity and cost review before reconciling monthly progress reports or payment-supporting schedules.
+
+1. Select the previous update as the reference XER and the new update as the current XER.
+2. Select the same project scope in each and run the review. Both exports need TASKRSRC assignment and RSRC resource metadata.
+3. Choose one of six measures: planned, actual or remaining quantity; budget, actual or remaining cost.
+4. Search an activity or resource code, filter changes/decreases/incomplete records, and export every comparable field or the filtered measure to CSV. The excluded-records export lists unresolved identities for follow-up.
+
+Matching uses unique `TASK.task_code` and `RSRC.rsrc_short_name`, not database-specific IDs or individual assignment IDs. Multiple assignments to the same activity and resource are summed. A missing numeric field remains unknown; zero is used on an absent side only when the identity is resolved and the pair is absent from that export. Unresolved records may suppress affected totals, or all totals for one side when an activity is unknown. Changes are current minus reference; a decrease is a review signal, not automatically an error. Potentially in-scope orphan records are included in diagnostics; assignments belonging to known out-of-scope activities are excluded.
+
+Confirm that both files use the same native units, currency, resource codes and project scope. Resource-type changes suppress quantity deltas; different units within the same type cannot be detected reliably. Quantities are never summed across unlike resources. A renamed activity or resource may appear as a removal and an addition. Records in a pair are aggregated, so the report cannot identify individual assignment replacement. Quantities and costs are rounded to six decimals for delta reporting. These checks support reconciliation; they do not establish measured quantities, payment entitlement or contractual certification.
+
+**Fictional example:** A120 / EXC moves from 350 to 550 actual quantity and from 35,000 to 55,000 actual cost. Load the sample to reproduce the +200 quantity and +20,000 cost differences. The unchanged A130 / PIPE row can be viewed by choosing All pairs.
+
 ## GitHub Pages
 
 The project includes a Pages deployment workflow for a static, public demo with no file-upload backend. In repository **Settings → Pages**, select **GitHub Actions** as the publishing source if Pages has not already been enabled. After changes reach main, the workflow builds, tests, uploads and deploys the static files. No private project data is included. Local processing still applies when using the hosted version.
@@ -106,6 +123,9 @@ The build recreates standalone.html from the modular source. Keep it committed a
 - `src/evm-ui.mjs`: charts, data entry and export
 - `src/analysis.mjs`: date comparison, simplified CPM, risk and resource analysis
 - `src/analysis-ui.mjs`: Gantt, risk and resource reporting UI
+- `src/reconcile.mjs`: monthly activity-resource reconciliation and data-quality diagnostics
+- `src/reconcile-ui.mjs`: reconciliation filtering, paging and export
+- `tests/reconcile.test.mjs`: stable matching, numeric validation, aggregation and ambiguity regressions
 - `tests/analysis.test.mjs`: schedule logic, risk and resource regression tests
 - `scripts/browser-smoke.mjs`: headless Chrome smoke tests for every review tab, upload handling and mobile layout
 - `tests/evm.test.mjs`: EVM validation and arithmetic tests
@@ -122,7 +142,7 @@ This is an early-stage, independent review tool—not a scheduling engine, a sub
 - Missing relationship endpoints may be external ties, rather than invalid data; they are flagged for manual review. Cycle-blocked counts may include downstream activities.
 - Activity comparisons are limited to supported TASK fields and match activity codes in one selected project per export. The relationship comparison uses internal activity codes and normalized relationship type; external endpoints, duplicate pair/type keys and unknown relationship types are excluded and counted. Unknown lag values are not guessed.
 - Cost comparison requires TASKRSRC columns task_id, target_cost, act_reg_cost, act_ot_cost and remain_cost in both exports. Values are aggregated per activity and compared to two decimals. Missing or nonnumeric cost fields make an activity pair unavailable; project totals for the affected export are suppressed. No assignment records for an activity are treated as zero only when the required assignment tables/columns are present. Check both exports have the same currency and assignment scope. This is not a payment certification.
-- WBS, calendars and individual assignment identity changes are not compared. A separate per-resource report provides quantity and cost summaries.
+- WBS, calendars and individual assignment identity changes are not compared. Separate reports provide resource summaries and activity-resource pair reconciliation.
 - Missing-predecessor rate uses incomplete activities excluding start milestones. Missing-successor rate uses incomplete activities excluding finish milestones. High-float rate uses all incomplete activities; non-FS rate uses all recorded relationships including external ties. Rates are not an official compliance score.
 - No Primavera-compatible schedule recalculation, forensic delay causation, automatic EVM extraction from XER, XER modification, or official DCMA/NWC compliance certification is provided. Monthly EVM accepts nonnegative increments only; negative cost corrections and mixed currency conversions are not supported.
 - The parser handles tab-delimited text with UTF-8 or a Windows-1252 fallback. Other encodings and XER export variations may require further work.
@@ -131,7 +151,7 @@ This is an early-stage, independent review tool—not a scheduling engine, a sub
 ## Roadmap
 
 - Broader real-world XER compatibility testing with synthetic or authorized anonymized files.
-- Assignment-level comparison and calendar-aware checks.
+- Individual assignment identity comparison (beyond activity-resource pair totals) and calendar-aware checks.
 - User-defined activity-level risk factors, correlated scenarios and documented delay methodology extensions.
 - More accessible and localized UI.
 

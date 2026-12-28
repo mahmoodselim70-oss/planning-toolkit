@@ -2,6 +2,8 @@ import {parseXER, selectProject, audit, compare, compareRelationships, compareCo
 import {demoXER, updatedDemoXER} from './demo.mjs';
 import {initPerformanceUI, showPerformanceUI} from './evm-ui.mjs';
 import {initAdvancedUI,resetAdvancedUI,showTimelineReview,showResourceReview} from './analysis-ui.mjs';
+import {preserveReconciliationOrphans} from './reconcile.mjs';
+import {initReconcileUI,resetReconcileUI,showReconciliation} from './reconcile-ui.mjs';
 const $=id=>document.getElementById(id);
 const state={mode:'audit',current:null,reference:null,rows:[],linkRows:[],page:0,columns:[],ready:false};
 const pageSize=100;
@@ -11,7 +13,7 @@ const headings={code:'Activity ID',name:'Activity name',project:'Project ID',typ
 function node(tag,value,klass){const el=document.createElement(tag);el.textContent=String(value??'');if(klass)el.className=klass;return el;}
 function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error);}
 function clearResults(){
-  resetAdvancedUI();state.ready=false;state.rows=[];state.linkRows=[];$('results').hidden=true;$('export').disabled=true;$('exportLinks').hidden=true;
+  resetAdvancedUI();resetReconcileUI();state.ready=false;state.rows=[];state.linkRows=[];$('results').hidden=true;$('export').disabled=true;$('exportLinks').hidden=true;
 }
 function setData(which, data, name){
   state[which]=data;$ (which+'Name').textContent=name;
@@ -44,11 +46,11 @@ $('clearReference').onclick=()=>{
 };
 function mode(next){
   state.mode=next;
-  const isAudit=next==='audit', isPerformance=next==='performance', isTimeline=next==='timeline', isResource=next==='resources';
+  const isAudit=next==='audit', isPerformance=next==='performance', isTimeline=next==='timeline', isResource=next==='resources', isReconcile=next==='reconcile';
   $('scheduleInputs').hidden=isPerformance;$('performancePanel').hidden=!isPerformance;$('demo').hidden=isPerformance;
-  $('pageTitle').textContent=isPerformance?'Cost & earned value':isTimeline?'Timeline & logic':isResource?'Resource analysis':'Schedule review';
-  $('pageDescription').textContent=isPerformance?'Analyze monthly cost performance, earned value and cash outflow.':isTimeline?'Review date variance, remaining network logic and duration risk.':isResource?'Summarize Primavera XER resource assignments without mixing units.':'Review Primavera P6 XER exports and compare schedule updates.';
-  for(const [id,active] of [['performanceTab',isPerformance],['timelineTab',isTimeline],['resourcesTab',isResource]]){$(id).classList.toggle('active',active);$(id).setAttribute('aria-selected',String(active));}
+  $('pageTitle').textContent=isPerformance?'Cost & earned value':isTimeline?'Timeline & logic':isResource?'Resource analysis':isReconcile?'Update reconciliation':'Schedule review';
+  $('pageDescription').textContent=isPerformance?'Analyze monthly cost performance, earned value and cash outflow.':isTimeline?'Review date variance, remaining network logic and duration risk.':isResource?'Summarize Primavera XER resource assignments without mixing units.':isReconcile?'Compare actual, planned and remaining quantities and costs per activity and resource.':'Review Primavera P6 XER exports and compare schedule updates.';
+  for(const [id,active] of [['performanceTab',isPerformance],['timelineTab',isTimeline],['resourcesTab',isResource],['reconcileTab',isReconcile]]){$(id).classList.toggle('active',active);$(id).setAttribute('aria-selected',String(active));}
   $('auditTab').classList.toggle('active',isAudit);$('compareTab').classList.toggle('active',next==='compare');
   $('auditTab').setAttribute('aria-selected',String(isAudit));$('compareTab').setAttribute('aria-selected',String(next==='compare'));
   $('referenceWrap').hidden=isAudit;$('referenceSelectWrap').hidden=isAudit||$('referenceProject').options.length<=1;$('thresholds').hidden=!isAudit;
@@ -56,7 +58,8 @@ function mode(next){
 }
 $('auditTab').onclick=()=>mode('audit');$('compareTab').onclick=()=>mode('compare');$('performanceTab').onclick=()=>mode('performance');
 $('timelineTab').onclick=()=>mode('timeline');$('resourcesTab').onclick=()=>mode('resources');
-initPerformanceUI();initAdvancedUI();
+$('reconcileTab').onclick=()=>mode('reconcile');
+initPerformanceUI();initAdvancedUI();initReconcileUI();
 $('demo').onclick=()=>{
   $('currentFile').value='';$('referenceFile').value='';
   setData('current',parseXER(updatedDemoXER),'Fictional sample — updated');
@@ -73,9 +76,10 @@ function run(){
   try{
     if(!state.current)throw new Error('Select the current XER file first.');
     const current=selectProject(state.current,$('currentProject').value);
-    if(state.mode==='timeline'||state.mode==='resources'){
+    if(state.mode==='timeline'||state.mode==='resources'||state.mode==='reconcile'){
       const reference=state.reference?selectProject(state.reference,$('referenceProject').value):null;
       if(new Set(current.activities.map(a=>a.proj_id)).size>1||(reference&&new Set(reference.activities.map(a=>a.proj_id)).size>1))throw new Error('Select one project in each loaded schedule.');
+      if(state.mode==='reconcile'){if(!reference)throw new Error('Select both previous and current XER files for reconciliation.');const result=showReconciliation(preserveReconciliationOrphans(state.reference,reference),preserveReconciliationOrphans(state.current,current));status(result.available?'Reconciliation complete. '+result.rows.length+' activity-resource pairs reviewed.':result.reason,!result.available);return;}
       if(state.mode==='timeline')showTimelineReview(current,reference);else showResourceReview(current,reference);
       status('Review complete. '+current.activities.length+' activities in the selected project.');return;
     }

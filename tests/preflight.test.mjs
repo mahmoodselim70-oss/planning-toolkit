@@ -1,0 +1,22 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {parseXER} from '../src/core.mjs';
+import {demoXER} from '../src/demo.mjs';
+import {preflightXER} from '../src/preflight.mjs';
+const demo=()=>parseXER(demoXER);
+const has=(d,type)=>preflightXER(d).issues.some(x=>x.type===type);
+test('fictional example finds one dangling activity WBS',()=>{
+  const r=preflightXER(demo());assert.equal(r.summary.wbs,2);assert.equal(r.summary.errors,1);assert.equal(r.issues[0].code,'A150');assert.equal(r.issues[0].type,'Unresolved activity WBS');
+});
+test('corrected WBS membership removes the error',()=>{const d=demo();d.activities.find(x=>x.task_code==='A150').wbs_id='11';assert.equal(preflightXER(d).summary.errors,0);});
+test('missing WBS table does not imply a clean WBS review',()=>{const d=parseXER(demoXER.replace(/%T\tPROJWBS[\s\S]*?(?=%T\tTASK)/,''));assert.equal(preflightXER(d).summary.wbs,null);assert.ok(has(d,'Missing table'));assert.ok(!has(d,'Unresolved activity WBS'));});
+test('missing parent and cross project membership are explicit',()=>{const d=demo();d.wbs[1].parent_wbs_id='999';d.wbs[1].proj_id='200';assert.ok(has(d,'Unresolved WBS parent'));assert.ok(has(d,'Cross-project WBS assignment'));});
+test('WBS cycle only includes actual cycle nodes, not downstream nodes',()=>{const d=demo();d.wbs[0].parent_wbs_id='11';d.wbs.push({wbs_id:'12',parent_wbs_id:'11',proj_id:'100'});const r=preflightXER(d).issues.filter(x=>x.type==='WBS cycle');assert.deepEqual(r.map(x=>x.code).sort(),['10','11']);});
+test('WBS self-cycle is detected',()=>{const d=demo();d.wbs[1].parent_wbs_id='11';assert.ok(has(d,'WBS cycle'));});
+test('duplicate WBS and activity IDs make joins ambiguous',()=>{const d=demo();d.wbs.push({...d.wbs[1]});d.activities.push({...d.activities[2]});assert.ok(has(d,'Duplicate identifier'));assert.ok(has(d,'Duplicate activity code'));assert.ok(has(d,'Unresolved assignment activity'));});
+test('unresolved relationships, assignment resource and project mismatches',()=>{const d=demo();d.relationships.push({task_id:'42',pred_task_id:'3'});d.assignments[0].rsrc_id='42';d.assignments[0].proj_id='42';assert.ok(has(d,'Unresolved relationship endpoint'));assert.ok(has(d,'Unresolved assignment resource'));assert.ok(has(d,'Assignment project mismatch'));});
+test('orphan assignment is not lost by activity selection',()=>{const d=demo();d.assignments.push({task_id:'42',rsrc_id:'501'});assert.ok(has(d,'Unresolved assignment activity'));});
+test('invalid date, reversed dates and numeric range findings',()=>{const d=demo();d.activities[0].target_start_date='2027-01-01';d.activities[1].target_end_date='2026-02-30';d.activities[2].phys_complete_pct='101';assert.ok(has(d,'Reversed dates'));assert.ok(has(d,'Invalid date'));assert.ok(has(d,'Invalid numeric value'));});
+test('status checks only if both actual columns exist',()=>{const d=demo();assert.ok(!has(d,'Actual date/status inconsistency'));d.tableFields.TASK.push('act_start_date','act_end_date');assert.ok(has(d,'Actual date/status inconsistency'));});
+test('record width, duplicate header, schema-less row diagnostics are explicit',()=>{const d=parseXER('%R\tlost\n%T\tTASK\n%F\ttask_id\ttask_code\ttask_code\n%R\t1\tA\n');assert.ok(has(d,'Record width mismatch'));assert.ok(has(d,'Ambiguous field header'));assert.ok(has(d,'Record without schema'));});
+test('preflight does not mutate parsed data',()=>{const d=demo(),before=JSON.stringify(d);preflightXER(d);assert.equal(JSON.stringify(d),before);});

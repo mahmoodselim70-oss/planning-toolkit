@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+- Add whole-export XER preflight for structural/header diagnostics, duplicate identifiers, WBS membership and hierarchy cycles, unresolved links and resource assignments, numeric ranges, dates and status consistency.
+- Add searchable findings and CSV export with explicit missing-data and external-scope caveats.
+- Include reproducible fictional WBS examples, regression tests and integration coverage.
+
 ## 0.6.0
 - Reconcile previous and current monthly XERs by stable activity and resource codes, with six quantity/cost measures and signed differences.
 - Aggregate multiple assignment records without mixing resource quantities; flag added/removed pairs, decreases and incomplete data.

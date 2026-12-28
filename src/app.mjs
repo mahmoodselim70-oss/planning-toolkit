@@ -4,6 +4,7 @@ import {initPerformanceUI, showPerformanceUI} from './evm-ui.mjs';
 import {initAdvancedUI,resetAdvancedUI,showTimelineReview,showResourceReview} from './analysis-ui.mjs';
 import {preserveReconciliationOrphans} from './reconcile.mjs';
 import {initReconcileUI,resetReconcileUI,showReconciliation} from './reconcile-ui.mjs';
+import {preflightXER} from './preflight.mjs';
 const $=id=>document.getElementById(id);
 const state={mode:'audit',current:null,reference:null,rows:[],linkRows:[],page:0,columns:[],ready:false};
 const pageSize=100;
@@ -23,7 +24,7 @@ function setData(which, data, name){
   const names=new Map(data.projects.map(p=>[String(p.proj_id),p.proj_short_name||p.proj_id]));
   if(ids.length>1) select.append(new Option('All projects',''));
   ids.forEach(id=>select.append(new Option(names.get(id)||id||'Unnamed project',id)));
-  wrap.hidden=ids.length<=1||(which==='reference'&&state.mode==='audit');
+  wrap.hidden=ids.length<=1||state.mode==='preflight'||(which==='reference'&&state.mode==='audit');
   clearResults();
   status(name+' loaded. Run the review.');
 }
@@ -46,19 +47,19 @@ $('clearReference').onclick=()=>{
 };
 function mode(next){
   state.mode=next;
-  const isAudit=next==='audit', isPerformance=next==='performance', isTimeline=next==='timeline', isResource=next==='resources', isReconcile=next==='reconcile';
+  const isAudit=next==='audit', isPerformance=next==='performance', isTimeline=next==='timeline', isResource=next==='resources', isReconcile=next==='reconcile', isPreflight=next==='preflight';
   $('scheduleInputs').hidden=isPerformance;$('performancePanel').hidden=!isPerformance;$('demo').hidden=isPerformance;
-  $('pageTitle').textContent=isPerformance?'Cost & earned value':isTimeline?'Timeline & logic':isResource?'Resource analysis':isReconcile?'Update reconciliation':'Schedule review';
-  $('pageDescription').textContent=isPerformance?'Analyze monthly cost performance, earned value and cash outflow.':isTimeline?'Review date variance, remaining network logic and duration risk.':isResource?'Summarize Primavera XER resource assignments without mixing units.':isReconcile?'Compare actual, planned and remaining quantities and costs per activity and resource.':'Review Primavera P6 XER exports and compare schedule updates.';
-  for(const [id,active] of [['performanceTab',isPerformance],['timelineTab',isTimeline],['resourcesTab',isResource],['reconcileTab',isReconcile]]){$(id).classList.toggle('active',active);$(id).setAttribute('aria-selected',String(active));}
+  $('pageTitle').textContent=isPerformance?'Cost & earned value':isTimeline?'Timeline & logic':isResource?'Resource analysis':isReconcile?'Update reconciliation':isPreflight?'XER preflight':'Schedule review';
+  $('pageDescription').textContent=isPerformance?'Analyze monthly cost performance, earned value and cash outflow.':isTimeline?'Review date variance, remaining network logic and duration risk.':isResource?'Summarize Primavera XER resource assignments without mixing units.':isReconcile?'Compare actual, planned and remaining quantities and costs per activity and resource.':isPreflight?'Inspect the entire export for structural, WBS, assignment and date integrity issues.':'Review Primavera P6 XER exports and compare schedule updates.';
+  for(const [id,active] of [['performanceTab',isPerformance],['timelineTab',isTimeline],['resourcesTab',isResource],['reconcileTab',isReconcile],['preflightTab',isPreflight]]){$(id).classList.toggle('active',active);$(id).setAttribute('aria-selected',String(active));}
   $('auditTab').classList.toggle('active',isAudit);$('compareTab').classList.toggle('active',next==='compare');
   $('auditTab').setAttribute('aria-selected',String(isAudit));$('compareTab').setAttribute('aria-selected',String(next==='compare'));
-  $('referenceWrap').hidden=isAudit;$('referenceSelectWrap').hidden=isAudit||$('referenceProject').options.length<=1;$('thresholds').hidden=!isAudit;
-  clearResults();if(isPerformance){showPerformanceUI();return;}status(isAudit?'Load a schedule and run the health check.':isTimeline||isResource?'Load the current schedule and optionally a reference schedule.':'Load the current and reference schedules.');
+  $('currentSelectWrap').hidden=isPreflight||$('currentProject').options.length<=1;$('referenceWrap').hidden=isAudit||isPreflight;$('referenceSelectWrap').hidden=isAudit||isPreflight||$('referenceProject').options.length<=1;$('thresholds').hidden=!isAudit;
+  clearResults();if(isPerformance){showPerformanceUI();return;}status(isPreflight?'Load a schedule and review the entire export.':isAudit?'Load a schedule and run the health check.':isTimeline||isResource?'Load the current schedule and optionally a reference schedule.':'Load the current and reference schedules.');
 }
 $('auditTab').onclick=()=>mode('audit');$('compareTab').onclick=()=>mode('compare');$('performanceTab').onclick=()=>mode('performance');
 $('timelineTab').onclick=()=>mode('timeline');$('resourcesTab').onclick=()=>mode('resources');
-$('reconcileTab').onclick=()=>mode('reconcile');
+$('reconcileTab').onclick=()=>mode('reconcile');$('preflightTab').onclick=()=>mode('preflight');
 initPerformanceUI();initAdvancedUI();initReconcileUI();
 $('demo').onclick=()=>{
   $('currentFile').value='';$('referenceFile').value='';
@@ -86,7 +87,11 @@ function run(){
     const fmt=n=>n===null?'N/A':n;
     const pct=n=>n===null?'N/A':n.toFixed(1)+'%';
     const money=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:2,minimumFractionDigits:2}).format(n);
-    if(state.mode==='audit'){
+    if(state.mode==='preflight'){
+      const r=preflightXER(state.current),s=r.summary;state.rows=r.issues;state.columns=auditFields;
+      metrics([['Activities',s.activities],['Project records',s.projects],['WBS nodes',fmt(s.wbs)],['Assignments',fmt(s.assignments)],['Errors',s.errors],['Warnings',s.warnings],['Information',s.info]]);
+      $('tableTitle').textContent='Whole-export integrity findings';$('notes').textContent='All project records in the export are reviewed, including potential external ties and omitted parents. This is an independent data-quality screen, not P6 recalculation or formal compliance certification.';$('linksPanel').hidden=true;
+    }else if(state.mode==='audit'){
       const inputIds=['hours','float','duration'];
       if(inputIds.some(id=>$(id).value.trim()===''||!$(id).checkValidity()))throw new Error('Enter valid threshold values.');
       const res=audit(current,{hoursPerDay:$('hours').value,floatDays:$('float').value,durationDays:$('duration').value});
@@ -122,7 +127,7 @@ function run(){
     }
     state.ready=true;$('results').hidden=false;$('export').disabled=!state.rows.length;
     $('search').value='';$('filter').replaceChildren(new Option('All findings',''));
-    const f=state.mode==='audit'?'type':'change';
+    const f=['audit','preflight'].includes(state.mode)?'type':'change';
     for(const v of [...new Set(state.rows.map(r=>r[f]))].sort())$('filter').append(new Option(v,v));
     state.page=0;render();status('Review complete. '+state.rows.length+' finding(s) in the main table.');
   }catch(err){status(err.message,true);clearResults();}
@@ -130,7 +135,7 @@ function run(){
 function render(){
   if(!state.ready)return;
   const q=$('search').value.toLowerCase().trim(), f=$('filter').value;
-  const rows=state.rows.filter(r=>(!f||r[state.mode==='audit'?'type':'change']===f)&&(!q||Object.values(r).join(' ').toLowerCase().includes(q)));
+  const rows=state.rows.filter(r=>(!f||r[['audit','preflight'].includes(state.mode)?'type':'change']===f)&&(!q||Object.values(r).join(' ').toLowerCase().includes(q)));
   const pages=Math.max(1,Math.ceil(rows.length/pageSize));state.page=Math.min(state.page,pages-1);
   const header=node('tr','');state.columns.forEach(c=>header.append(node('th',headings[c]||c)));$('head').replaceChildren(header);
   const body=$('body');body.replaceChildren();
@@ -154,5 +159,5 @@ function download(rows,columns,filename){
 $('run').onclick=run;
 $('search').oninput=$('filter').onchange=()=>{state.page=0;render();};
 $('prev').onclick=()=>{state.page--;render();};$('next').onclick=()=>{state.page++;render();};
-$('export').onclick=()=>download(state.rows,state.columns,state.mode==='audit'?'schedule-health.csv':'schedule-comparison.csv');
+$('export').onclick=()=>download(state.rows,state.columns,state.mode==='preflight'?'xer-preflight.csv':state.mode==='audit'?'schedule-health.csv':'schedule-comparison.csv');
 $('exportLinks').onclick=()=>download(state.linkRows,['predecessor','successor','type','issue'],'relationship-findings.csv');

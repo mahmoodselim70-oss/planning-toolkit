@@ -1,6 +1,6 @@
 # Planning Toolkit Lite
 
-**Version 0.6.0 · Local-first project controls**
+**Version 0.7.0 · Local-first project controls**
 
 A free, open-source browser-based schedule review utility for planning engineers, construction teams and project controls professionals working with Primavera P6 XER exports.
 
@@ -18,7 +18,8 @@ Planning engineers frequently need to inspect schedule exports and compare progr
 
 ## Features
 
-- Read XER activity, project, relationship and assignment records.
+- Read XER activity, project, WBS, relationship and assignment records.
+- Run a whole-export preflight to detect structural, WBS, activity, assignment and date integrity issues.
 - Review missing predecessors/successors, high and negative total float, long remaining durations, mandatory and other constraints, duplicate IDs and activity codes.
 - Flag duplicate, self, unknown-type, negative-lag, or external/missing-endpoint relationships.
 - Flag activities blocked by cycles in the activity relationship graph.
@@ -47,6 +48,7 @@ Planning engineers frequently need to inspect schedule exports and compare progr
 6. Choose **Timeline & logic** for Gantt, date variance, simplified CPM and Monte Carlo risk. A reference schedule is optional.
 7. Choose **Resources** for assignment totals and optional reference matching.
 8. Choose **Update reconciliation** to compare the previous and current monthly XERs (one project in each) by activity and resource.
+9. Choose **XER preflight** before analysis to screen the entire export for integrity findings.
 
 Alternatively, launch the modular source with a local web server:
 
@@ -104,6 +106,12 @@ Confirm that both files use the same native units, currency, resource codes and 
 
 **Fictional example:** A120 / EXC moves from 350 to 550 actual quantity and from 35,000 to 55,000 actual cost. Load the sample to reproduce the +200 quantity and +20,000 cost differences. The unchanged A130 / PIPE row can be viewed by choosing All pairs.
 
+## XER preflight
+
+The **XER preflight** tab reviews the entire current export (not just the selected project), including PROJWBS membership/parent references and cycles, duplicate internal IDs and activity codes, malformed row widths and headers, invalid supplied dates, reversed date pairs, actual date/status consistency when both actual-date columns are present, progress percentage/duration range checks, and assignment/link references. Findings are filterable and exported as CSV.
+
+Missing optional table headers are reported rather than interpreted as a clean check. External ties and omitted project root parents can be legitimate; actual milestone dates can differ in representation. The tool flags them for review rather than deleting or changing any source records. It does not enforce all P6 schema rules or certify compliance with a contract or owner standard. The fictional demo intentionally includes activity A150 referring to absent WBS ID 999; use it to reproduce one error.
+
 ## GitHub Pages
 
 The project includes a Pages deployment workflow for a static, public demo with no file-upload backend. In repository **Settings → Pages**, select **GitHub Actions** as the publishing source if Pages has not already been enabled. After changes reach main, the workflow builds, tests, uploads and deploys the static files. No private project data is included. Local processing still applies when using the hosted version.
@@ -133,6 +141,8 @@ The build recreates standalone.html from the modular source. Keep it committed a
 - `src/analysis-ui.mjs`: Gantt, risk and resource reporting UI
 - `src/reconcile.mjs`: monthly activity-resource reconciliation and data-quality diagnostics
 - `src/reconcile-ui.mjs`: reconciliation filtering, paging and export
+- `src/preflight.mjs`: whole-export integrity checks
+- `tests/preflight.test.mjs`: structural and reference integrity regression tests
 - `tests/reconcile.test.mjs`: stable matching, numeric validation, aggregation and ambiguity regressions
 - `tests/analysis.test.mjs`: schedule logic, risk and resource regression tests
 - `scripts/browser-smoke.mjs`: headless Chrome smoke tests for every review tab, upload handling and mobile layout

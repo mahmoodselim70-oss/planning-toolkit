@@ -17,21 +17,23 @@ const validDate = v => clean(v) || null;
 export function parseXER(raw) {
   const tables = Object.create(null), tableFields = Object.create(null);
   let table = null, fields = null;
+  const parseDiagnostics=[];let line=0;
   for (const original of String(raw).replace(/^\uFEFF/, '').split(/\r\n|\n|\r/)) {
-    const [tag,...cells] = original.split('\t');
+    line++;const [tag,...cells] = original.split('\t');
     if (tag === '%T') {
       table = upper(cells[0]); fields = null;
       if (table) tables[table] ??= [];
-    } else if (tag === '%F' && table) { fields = cells.map(clean); tableFields[table] = fields; }
+    } else if (tag === '%F' && table) { fields = cells.map(clean); tableFields[table] = fields; if(fields.some(f=>!f)||new Set(fields).size!==fields.length)parseDiagnostics.push({table,line,type:'Ambiguous field header',detail:'Blank or duplicate column name'}); }
     else if (tag === '%R' && table && fields) {
+      if(cells.length!==fields.length)parseDiagnostics.push({table,line,type:'Record width mismatch',detail:'Expected '+fields.length+' fields; received '+cells.length});
       const row = Object.create(null);
       fields.forEach((f,i) => { if(f) row[f] = cells[i] ?? ''; });
       tables[table].push(row);
-    }
+    }else if(tag==='%R')parseDiagnostics.push({table:table||'(none)',line,type:'Record without schema',detail:'Record has no active table/field header'});
   }
   if (!tables.TASK?.length) throw new Error('No TASK rows found. Select an exported Primavera P6 XER containing activities.');
   if (!tables.TASK.some(a => clean(a.task_id))) throw new Error('TASK records have no task_id field.');
-  return { activities: tables.TASK, relationships: tables.TASKPRED ?? [], projects: tables.PROJECT ?? [], hasRelationships: !!tables.TASKPRED, assignments: tables.TASKRSRC ?? [], hasAssignments: !!tables.TASKRSRC, assignmentFields: tableFields.TASKRSRC ?? [], resources: tables.RSRC ?? [], hasResources: !!tables.RSRC };
+  return { tableFields,parseDiagnostics,wbs:tables.PROJWBS??[], activities: tables.TASK, relationships: tables.TASKPRED ?? [], projects: tables.PROJECT ?? [], hasRelationships: !!tables.TASKPRED, assignments: tables.TASKRSRC ?? [], hasAssignments: !!tables.TASKRSRC, assignmentFields: tableFields.TASKRSRC ?? [], resources: tables.RSRC ?? [], hasResources: !!tables.RSRC };
 }
 export function selectProject(data, selected='') {
   const activities = selected ? data.activities.filter(a => project(a) === selected) : data.activities;

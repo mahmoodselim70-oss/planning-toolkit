@@ -19,7 +19,7 @@ nav{flex-wrap:wrap;gap:4px 18px}.performance-inputs{display:grid;grid-template-c
 <header><div class="brand"><span class="mark" aria-hidden="true">▥</span><div>Planning Toolkit Lite<small>PROJECT CONTROLS</small></div></div><span class="local"><span class="dot"></span> Local processing</span></header>
 <main>
 <section class="intro"><div><h1 id="pageTitle">Schedule review</h1><p id="pageDescription">Review Primavera P6 XER exports and compare schedule updates.</p></div><button id="demo" class="secondary">Load sample project</button></section>
-<nav aria-label="Review mode"><button class="tab active" id="auditTab" aria-selected="true">Health check</button><button class="tab" id="compareTab" aria-selected="false">Compare updates</button><button class="tab" id="performanceTab" aria-selected="false">Cost &amp; EVM</button><button class="tab" id="timelineTab" aria-selected="false">Timeline &amp; logic</button><button class="tab" id="resourcesTab" aria-selected="false">Resources</button><button class="tab" id="reconcileTab" aria-selected="false">Update reconciliation</button></nav>
+<nav aria-label="Review mode"><button class="tab active" id="auditTab" aria-selected="true">Health check</button><button class="tab" id="compareTab" aria-selected="false">Compare updates</button><button class="tab" id="performanceTab" aria-selected="false">Cost &amp; EVM</button><button class="tab" id="timelineTab" aria-selected="false">Timeline &amp; logic</button><button class="tab" id="resourcesTab" aria-selected="false">Resources</button><button class="tab" id="reconcileTab" aria-selected="false">Update reconciliation</button><button class="tab" id="preflightTab" aria-selected="false">XER preflight</button></nav>
 <section id="scheduleInputs" class="panel"><div class="files"><label class="upload"><span>Current schedule</span><input id="currentFile" type="file" accept=".xer,.txt"><small id="currentName">No XER selected</small></label><label id="currentSelectWrap" class="selectwrap" hidden><span>Current project</span><select id="currentProject"></select></label><label id="referenceWrap" class="upload" hidden><span>Reference schedule</span><input id="referenceFile" type="file" accept=".xer,.txt"><small id="referenceName">No XER selected</small><button type="button" id="clearReference" class="secondary">Clear reference</button></label><label id="referenceSelectWrap" class="selectwrap" hidden><span>Reference project</span><select id="referenceProject"></select></label></div>
 <div id="thresholds"><label>Hours / day<input id="hours" type="number" min="0.1" step="0.1" value="8"></label><label>High float (days)<input id="float" type="number" min="0" value="44"></label><label>Long duration (days)<input id="duration" type="number" min="0" value="44"></label></div>
 <div class="actions"><button id="run">Run review</button><button id="export" class="secondary" disabled>Export CSV</button><button id="exportLinks" class="secondary" hidden>Export relationship issues</button></div>
@@ -112,21 +112,23 @@ const validDate = v => clean(v) || null;
 function parseXER(raw) {
   const tables = Object.create(null), tableFields = Object.create(null);
   let table = null, fields = null;
+  const parseDiagnostics=[];let line=0;
   for (const original of String(raw).replace(/^\uFEFF/, '').split(/\r\n|\n|\r/)) {
-    const [tag,...cells] = original.split('\t');
+    line++;const [tag,...cells] = original.split('\t');
     if (tag === '%T') {
       table = upper(cells[0]); fields = null;
       if (table) tables[table] ??= [];
-    } else if (tag === '%F' && table) { fields = cells.map(clean); tableFields[table] = fields; }
+    } else if (tag === '%F' && table) { fields = cells.map(clean); tableFields[table] = fields; if(fields.some(f=>!f)||new Set(fields).size!==fields.length)parseDiagnostics.push({table,line,type:'Ambiguous field header',detail:'Blank or duplicate column name'}); }
     else if (tag === '%R' && table && fields) {
+      if(cells.length!==fields.length)parseDiagnostics.push({table,line,type:'Record width mismatch',detail:'Expected '+fields.length+' fields; received '+cells.length});
       const row = Object.create(null);
       fields.forEach((f,i) => { if(f) row[f] = cells[i] ?? ''; });
       tables[table].push(row);
-    }
+    }else if(tag==='%R')parseDiagnostics.push({table:table||'(none)',line,type:'Record without schema',detail:'Record has no active table/field header'});
   }
   if (!tables.TASK?.length) throw new Error('No TASK rows found. Select an exported Primavera P6 XER containing activities.');
   if (!tables.TASK.some(a => clean(a.task_id))) throw new Error('TASK records have no task_id field.');
-  return { activities: tables.TASK, relationships: tables.TASKPRED ?? [], projects: tables.PROJECT ?? [], hasRelationships: !!tables.TASKPRED, assignments: tables.TASKRSRC ?? [], hasAssignments: !!tables.TASKRSRC, assignmentFields: tableFields.TASKRSRC ?? [], resources: tables.RSRC ?? [], hasResources: !!tables.RSRC };
+  return { tableFields,parseDiagnostics,wbs:tables.PROJWBS??[], activities: tables.TASK, relationships: tables.TASKPRED ?? [], projects: tables.PROJECT ?? [], hasRelationships: !!tables.TASKPRED, assignments: tables.TASKRSRC ?? [], hasAssignments: !!tables.TASKRSRC, assignmentFields: tableFields.TASKRSRC ?? [], resources: tables.RSRC ?? [], hasResources: !!tables.RSRC };
 }
 function selectProject(data, selected='') {
   const activities = selected ? data.activities.filter(a => project(a) === selected) : data.activities;
@@ -337,14 +339,14 @@ function compareCosts(before, after) {
 const demoXER = [
   'ERMHDR\t23.12\t2026-12-26\tDemo',
   '%T\tPROJECT','%F\tproj_id\tproj_short_name','%R\t100\tDEMO-WATER',
-  '%T\tTASK','%F\ttask_id\tproj_id\ttask_code\ttask_name\ttask_type\tstatus_code\tremain_drtn_hr_cnt\ttotal_float_hr_cnt\tphys_complete_pct\tcstr_type\ttarget_start_date\ttarget_end_date',
-  '%R\t1\t100\tM100\tNotice to proceed\tTT_MILE\tTK_COMPLETE\t0\t0\t100\t\t2026-12-01\t2026-12-01',
-  '%R\t2\t100\tA110\tSurvey and setting out\tTT_Task\tTK_COMPLETE\t0\t0\t100\t\t2026-12-02\t2026-12-05',
-  '%R\t3\t100\tA120\tExcavate trench\tTT_Task\tTK_Active\t240\t0\t35\t\t2026-12-06\t2027-01-25',
-  '%R\t4\t100\tA130\tInstall water pipeline\tTT_Task\tTK_NotStart\t400\t-16\t0\tCS_MFO\t2027-01-26\t2027-03-10',
-  '%R\t5\t100\tA140\tTesting and commissioning\tTT_Task\tTK_NotStart\t64\t0\t0\t\t2027-03-11\t2027-03-20',
-  '%R\t6\t100\tA150\tPrepare handover documents\tTT_Task\tTK_NotStart\t40\t480\t0\t\t2027-03-05\t2027-03-20',
-  '%R\t7\t100\tM190\tProject completion\tTT_FinMile\tTK_NotStart\t0\t0\t0\t\t2027-03-21\t2027-03-21',
+  '%T\tPROJWBS','%F\twbs_id\tproj_id\tparent_wbs_id\twbs_short_name\twbs_name','%R\t10\t100\t0\tDEMO\tDemo water network','%R\t11\t100\t10\tCIV\tCivil works','%T\tTASK','%F\ttask_id\tproj_id\ttask_code\ttask_name\ttask_type\tstatus_code\tremain_drtn_hr_cnt\ttotal_float_hr_cnt\tphys_complete_pct\tcstr_type\ttarget_start_date\ttarget_end_date\twbs_id',
+  '%R\t1\t100\tM100\tNotice to proceed\tTT_MILE\tTK_COMPLETE\t0\t0\t100\t\t2026-12-01\t2026-12-01\t10',
+  '%R\t2\t100\tA110\tSurvey and setting out\tTT_Task\tTK_COMPLETE\t0\t0\t100\t\t2026-12-02\t2026-12-05\t11',
+  '%R\t3\t100\tA120\tExcavate trench\tTT_Task\tTK_Active\t240\t0\t35\t\t2026-12-06\t2027-01-25\t11',
+  '%R\t4\t100\tA130\tInstall water pipeline\tTT_Task\tTK_NotStart\t400\t-16\t0\tCS_MFO\t2027-01-26\t2027-03-10\t11',
+  '%R\t5\t100\tA140\tTesting and commissioning\tTT_Task\tTK_NotStart\t64\t0\t0\t\t2027-03-11\t2027-03-20\t11',
+  '%R\t6\t100\tA150\tPrepare handover documents\tTT_Task\tTK_NotStart\t40\t480\t0\t\t2027-03-05\t2027-03-20\t999',
+  '%R\t7\t100\tM190\tProject completion\tTT_FinMile\tTK_NotStart\t0\t0\t0\t\t2027-03-21\t2027-03-21\t10',
   '%T\tTASKPRED','%F\ttask_id\tpred_task_id\tpred_type\tlag_hr_cnt',
   '%R\t2\t1\tPR_FS\t0','%R\t3\t2\tPR_FS\t0','%R\t4\t3\tPR_FS\t0','%R\t5\t4\tPR_FS\t0','%R\t7\t5\tPR_FS\t0','%R\t7\t6\tPR_FS\t0',
   '%T\tRSRC','%F\trsrc_id\trsrc_short_name\trsrc_name\trsrc_type','%R\t501\tEXC\tExcavation equipment\tRT_Equip','%R\t502\tPIPE\tWater pipeline\tRT_Mat',
@@ -1106,6 +1108,95 @@ function initReconcileUI(){
   recEl('reconcileDiagnosticsExport').onclick=()=>{if(recState.data)recDownload(recState.data.diagnostics,['side','activityCode','task_id','rsrc_id','reason'],'excluded-resource-assignments.csv');};
 }
 
+const pfText=v=>String(v??'').trim();
+const pfNumber=v=>pfText(v)&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(pfText(v))&&Number.isFinite(Number(v))?Number(v):null;
+/** Whole-export data quality review, not a scheduling engine. Missing optional tables are reported. */
+function preflightXER(data){
+  const issues=[],fields=data.tableFields||{},wbs=data.wbs||[],tasks=data.activities||[],projects=data.projects||[],resources=data.resources||[],assignments=data.assignments||[];
+  const add=(type,severity,code,name,project,detail)=>issues.push({code:pfText(code),name:pfText(name),project:pfText(project),type,severity,detail});
+  const index=(rows,id,table)=>{
+    const map=new Map(),duplicates=new Set();
+    for(const row of rows){
+      const k=pfText(row[id]);
+      if(!k){add('Missing identifier','error',table,'',row.proj_id,id+' is blank');continue;}
+      if(map.has(k)){duplicates.add(k);add('Duplicate identifier','error',k,table,row.proj_id,id+' occurs more than once');}
+      else map.set(k,row);
+    }
+    return {map,duplicates};
+  };
+  const ti=index(tasks,'task_id','TASK'),pi=index(projects,'proj_id','PROJECT'),wi=index(wbs,'wbs_id','PROJWBS'),ri=index(resources,'rsrc_id','RSRC');
+  for(const table of ['PROJECT','PROJWBS','TASKPRED','TASKRSRC','RSRC']){
+    if(!Object.hasOwn(fields,table))add('Missing table','info',table,'','','Optional table not provided; related checks may be unavailable.');
+  }
+  for(const d of data.parseDiagnostics||[])add(d.type,'warning',d.table,'','','XER line '+d.line+': '+d.detail);
+  const seenCodes=new Set();
+  for(const a of tasks){
+    const code=pfText(a.task_code),proj=pfText(a.proj_id),name=a.task_name,task=(type,severity,detail)=>add(type,severity,code||a.task_id,name,proj,detail);
+    if(!code)task('Missing activity code','error','task_code is blank');
+    else {const key=JSON.stringify([proj,code]);if(seenCodes.has(key))task('Duplicate activity code','error','Code is repeated within the project');seenCodes.add(key);}
+    if(!proj)task('Missing project identity','error','proj_id is blank');
+    else if(Object.hasOwn(fields,'PROJECT')&&!pi.map.has(proj))task('Unresolved project','warning','Activity refers to a project not in this export');
+    if(Object.hasOwn(fields,'PROJWBS')&&(fields.TASK||[]).includes('wbs_id')){
+      const k=pfText(a.wbs_id),node=wi.map.get(k);
+      if(!k||!node||wi.duplicates.has(k))task('Unresolved activity WBS','error','wbs_id '+(k||'(blank)')+' does not identify a unique exported WBS node');
+      else if(proj&&pfText(node.proj_id)&&proj!==pfText(node.proj_id))task('Cross-project WBS assignment','error','Activity and WBS project IDs differ');
+    }
+    for(const field of ['phys_complete_pct','remain_drtn_hr_cnt']){
+      if(!(fields.TASK||[]).includes(field))continue;
+      const value=pfNumber(a[field]);
+      if(value===null||value<0||(field==='phys_complete_pct'&&value>100))task('Invalid numeric value','warning',field+' is missing, nonnumeric or outside its valid range');
+    }
+    const validDates={};
+    for(const field of ['target_start_date','target_end_date','early_start_date','early_end_date','act_start_date','act_end_date']){
+      if(!pfText(a[field]))continue;
+      const date=parseScheduleDate(a[field]);
+      if(date===null)task('Invalid date','warning',field+' is not a supported valid XER date');
+      else validDates[field]=date;
+    }
+    for(const [start,end] of [['target_start_date','target_end_date'],['early_start_date','early_end_date'],['act_start_date','act_end_date']]){
+      if(start in validDates&&end in validDates&&validDates[end]<validDates[start])task('Reversed dates','error',end+' precedes '+start);
+    }
+    if((fields.TASK||[]).includes('act_start_date')&&(fields.TASK||[]).includes('act_end_date')){
+      const st=pfText(a.status_code).toUpperCase(),started=!!pfText(a.act_start_date),finished=!!pfText(a.act_end_date);
+      if(st==='TK_NOTSTART'&&(started||finished)||st==='TK_ACTIVE'&&(!started||finished)||st==='TK_COMPLETE'&&(!started||!finished))task('Actual date/status inconsistency','warning','Review actual dates against status '+st+' (milestones may use a single actual date)');
+    }
+  }
+  if(Object.hasOwn(fields,'PROJWBS')&&!(fields.TASK||[]).includes('wbs_id'))add('Missing column','info','TASK','','','wbs_id was not exported; activity WBS membership cannot be checked.');
+  const parent=new Map();
+  for(const [k,node] of wi.map){
+    if(wi.duplicates.has(k))continue;
+    const p=pfText(node.parent_wbs_id),proj=pfText(node.proj_id);
+    // P6 exports may omit a parent outside the project/WBS scope.
+    if(!p||p==='0')continue;
+    const pn=wi.map.get(p);
+    if(!pn||wi.duplicates.has(p))add('Unresolved WBS parent','warning',k,node.wbs_name,proj,'Parent '+p+' is missing or ambiguous in the export');
+    else if(proj&&pfText(pn.proj_id)&&proj!==pfText(pn.proj_id))add('Cross-project WBS parent','warning',k,node.wbs_name,proj,'Parent belongs to another project; review project root or scope');
+    else parent.set(k,p);
+  }
+  // Iterative functional graph walk, reports only nodes actually in cycles.
+  const visited=new Set();
+  for(const k of parent.keys()){
+    if(visited.has(k))continue;
+    const path=[],positions=new Map();let cur=k;
+    while(parent.has(cur)&&!visited.has(cur)&&!positions.has(cur)){positions.set(cur,path.length);path.push(cur);cur=parent.get(cur);}
+    if(positions.has(cur))for(const id of path.slice(positions.get(cur))){const n=wi.map.get(id);add('WBS cycle','error',id,n.wbs_name,n.proj_id,'WBS parent hierarchy contains a cycle');}
+    for(const id of path)visited.add(id);
+  }
+  for(const r of data.relationships||[]){
+    const p=pfText(r.pred_task_id),s=pfText(r.task_id);
+    if(!p||!s||!ti.map.has(p)||!ti.map.has(s)||ti.duplicates.has(p)||ti.duplicates.has(s))add('Unresolved relationship endpoint','warning',p+' → '+s,'TASKPRED','','Endpoint is absent or ambiguous in this entire export; may be an external tie');
+  }
+  for(const a of assignments){
+    const t=pfText(a.task_id),r=pfText(a.rsrc_id),aTask=ti.map.get(t);
+    if(!aTask||ti.duplicates.has(t))add('Unresolved assignment activity','warning',t,'TASKRSRC',a.proj_id,'Assignment activity ID is missing or ambiguous');
+    else if(pfText(a.proj_id)&&pfText(aTask.proj_id)&&pfText(a.proj_id)!==pfText(aTask.proj_id))add('Assignment project mismatch','error',t,'TASKRSRC',a.proj_id,'Assignment and activity project IDs differ');
+    if(r&&Object.hasOwn(fields,'RSRC')&&(!ri.map.has(r)||ri.duplicates.has(r)))add('Unresolved assignment resource','warning',t,'TASKRSRC',a.proj_id,'Resource '+r+' is missing or ambiguous');
+  }
+  const summary={activities:tasks.length,projects:projects.length,wbs:Object.hasOwn(fields,'PROJWBS')?wbs.length:null,assignments:Object.hasOwn(fields,'TASKRSRC')?assignments.length:null,errors:0,warnings:0,info:0};
+  for(const i of issues){if(i.severity==='error')summary.errors++;else if(i.severity==='warning')summary.warnings++;else summary.info++;}
+  return {issues,summary};
+}
+
 const $=id=>document.getElementById(id);
 const state={mode:'audit',current:null,reference:null,rows:[],linkRows:[],page:0,columns:[],ready:false};
 const pageSize=100;
@@ -1125,7 +1216,7 @@ function setData(which, data, name){
   const names=new Map(data.projects.map(p=>[String(p.proj_id),p.proj_short_name||p.proj_id]));
   if(ids.length>1) select.append(new Option('All projects',''));
   ids.forEach(id=>select.append(new Option(names.get(id)||id||'Unnamed project',id)));
-  wrap.hidden=ids.length<=1||(which==='reference'&&state.mode==='audit');
+  wrap.hidden=ids.length<=1||state.mode==='preflight'||(which==='reference'&&state.mode==='audit');
   clearResults();
   status(name+' loaded. Run the review.');
 }
@@ -1148,19 +1239,19 @@ $('clearReference').onclick=()=>{
 };
 function mode(next){
   state.mode=next;
-  const isAudit=next==='audit', isPerformance=next==='performance', isTimeline=next==='timeline', isResource=next==='resources', isReconcile=next==='reconcile';
+  const isAudit=next==='audit', isPerformance=next==='performance', isTimeline=next==='timeline', isResource=next==='resources', isReconcile=next==='reconcile', isPreflight=next==='preflight';
   $('scheduleInputs').hidden=isPerformance;$('performancePanel').hidden=!isPerformance;$('demo').hidden=isPerformance;
-  $('pageTitle').textContent=isPerformance?'Cost & earned value':isTimeline?'Timeline & logic':isResource?'Resource analysis':isReconcile?'Update reconciliation':'Schedule review';
-  $('pageDescription').textContent=isPerformance?'Analyze monthly cost performance, earned value and cash outflow.':isTimeline?'Review date variance, remaining network logic and duration risk.':isResource?'Summarize Primavera XER resource assignments without mixing units.':isReconcile?'Compare actual, planned and remaining quantities and costs per activity and resource.':'Review Primavera P6 XER exports and compare schedule updates.';
-  for(const [id,active] of [['performanceTab',isPerformance],['timelineTab',isTimeline],['resourcesTab',isResource],['reconcileTab',isReconcile]]){$(id).classList.toggle('active',active);$(id).setAttribute('aria-selected',String(active));}
+  $('pageTitle').textContent=isPerformance?'Cost & earned value':isTimeline?'Timeline & logic':isResource?'Resource analysis':isReconcile?'Update reconciliation':isPreflight?'XER preflight':'Schedule review';
+  $('pageDescription').textContent=isPerformance?'Analyze monthly cost performance, earned value and cash outflow.':isTimeline?'Review date variance, remaining network logic and duration risk.':isResource?'Summarize Primavera XER resource assignments without mixing units.':isReconcile?'Compare actual, planned and remaining quantities and costs per activity and resource.':isPreflight?'Inspect the entire export for structural, WBS, assignment and date integrity issues.':'Review Primavera P6 XER exports and compare schedule updates.';
+  for(const [id,active] of [['performanceTab',isPerformance],['timelineTab',isTimeline],['resourcesTab',isResource],['reconcileTab',isReconcile],['preflightTab',isPreflight]]){$(id).classList.toggle('active',active);$(id).setAttribute('aria-selected',String(active));}
   $('auditTab').classList.toggle('active',isAudit);$('compareTab').classList.toggle('active',next==='compare');
   $('auditTab').setAttribute('aria-selected',String(isAudit));$('compareTab').setAttribute('aria-selected',String(next==='compare'));
-  $('referenceWrap').hidden=isAudit;$('referenceSelectWrap').hidden=isAudit||$('referenceProject').options.length<=1;$('thresholds').hidden=!isAudit;
-  clearResults();if(isPerformance){showPerformanceUI();return;}status(isAudit?'Load a schedule and run the health check.':isTimeline||isResource?'Load the current schedule and optionally a reference schedule.':'Load the current and reference schedules.');
+  $('currentSelectWrap').hidden=isPreflight||$('currentProject').options.length<=1;$('referenceWrap').hidden=isAudit||isPreflight;$('referenceSelectWrap').hidden=isAudit||isPreflight||$('referenceProject').options.length<=1;$('thresholds').hidden=!isAudit;
+  clearResults();if(isPerformance){showPerformanceUI();return;}status(isPreflight?'Load a schedule and review the entire export.':isAudit?'Load a schedule and run the health check.':isTimeline||isResource?'Load the current schedule and optionally a reference schedule.':'Load the current and reference schedules.');
 }
 $('auditTab').onclick=()=>mode('audit');$('compareTab').onclick=()=>mode('compare');$('performanceTab').onclick=()=>mode('performance');
 $('timelineTab').onclick=()=>mode('timeline');$('resourcesTab').onclick=()=>mode('resources');
-$('reconcileTab').onclick=()=>mode('reconcile');
+$('reconcileTab').onclick=()=>mode('reconcile');$('preflightTab').onclick=()=>mode('preflight');
 initPerformanceUI();initAdvancedUI();initReconcileUI();
 $('demo').onclick=()=>{
   $('currentFile').value='';$('referenceFile').value='';
@@ -1188,7 +1279,11 @@ function run(){
     const fmt=n=>n===null?'N/A':n;
     const pct=n=>n===null?'N/A':n.toFixed(1)+'%';
     const money=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:2,minimumFractionDigits:2}).format(n);
-    if(state.mode==='audit'){
+    if(state.mode==='preflight'){
+      const r=preflightXER(state.current),s=r.summary;state.rows=r.issues;state.columns=auditFields;
+      metrics([['Activities',s.activities],['Project records',s.projects],['WBS nodes',fmt(s.wbs)],['Assignments',fmt(s.assignments)],['Errors',s.errors],['Warnings',s.warnings],['Information',s.info]]);
+      $('tableTitle').textContent='Whole-export integrity findings';$('notes').textContent='All project records in the export are reviewed, including potential external ties and omitted parents. This is an independent data-quality screen, not P6 recalculation or formal compliance certification.';$('linksPanel').hidden=true;
+    }else if(state.mode==='audit'){
       const inputIds=['hours','float','duration'];
       if(inputIds.some(id=>$(id).value.trim()===''||!$(id).checkValidity()))throw new Error('Enter valid threshold values.');
       const res=audit(current,{hoursPerDay:$('hours').value,floatDays:$('float').value,durationDays:$('duration').value});
@@ -1224,7 +1319,7 @@ function run(){
     }
     state.ready=true;$('results').hidden=false;$('export').disabled=!state.rows.length;
     $('search').value='';$('filter').replaceChildren(new Option('All findings',''));
-    const f=state.mode==='audit'?'type':'change';
+    const f=['audit','preflight'].includes(state.mode)?'type':'change';
     for(const v of [...new Set(state.rows.map(r=>r[f]))].sort())$('filter').append(new Option(v,v));
     state.page=0;render();status('Review complete. '+state.rows.length+' finding(s) in the main table.');
   }catch(err){status(err.message,true);clearResults();}
@@ -1232,7 +1327,7 @@ function run(){
 function render(){
   if(!state.ready)return;
   const q=$('search').value.toLowerCase().trim(), f=$('filter').value;
-  const rows=state.rows.filter(r=>(!f||r[state.mode==='audit'?'type':'change']===f)&&(!q||Object.values(r).join(' ').toLowerCase().includes(q)));
+  const rows=state.rows.filter(r=>(!f||r[['audit','preflight'].includes(state.mode)?'type':'change']===f)&&(!q||Object.values(r).join(' ').toLowerCase().includes(q)));
   const pages=Math.max(1,Math.ceil(rows.length/pageSize));state.page=Math.min(state.page,pages-1);
   const header=node('tr','');state.columns.forEach(c=>header.append(node('th',headings[c]||c)));$('head').replaceChildren(header);
   const body=$('body');body.replaceChildren();
@@ -1256,7 +1351,7 @@ function download(rows,columns,filename){
 $('run').onclick=run;
 $('search').oninput=$('filter').onchange=()=>{state.page=0;render();};
 $('prev').onclick=()=>{state.page--;render();};$('next').onclick=()=>{state.page++;render();};
-$('export').onclick=()=>download(state.rows,state.columns,state.mode==='audit'?'schedule-health.csv':'schedule-comparison.csv');
+$('export').onclick=()=>download(state.rows,state.columns,state.mode==='preflight'?'xer-preflight.csv':state.mode==='audit'?'schedule-health.csv':'schedule-comparison.csv');
 $('exportLinks').onclick=()=>download(state.linkRows,['predecessor','successor','type','issue'],'relationship-findings.csv');
 
 </script></body></html>

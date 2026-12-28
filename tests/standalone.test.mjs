@@ -75,3 +75,10 @@ test('standalone monthly reconciliation filters and validates reference input',(
   assert.equal(get('reconcileFilterExport').disabled,true);assert.equal(get('reconcileExport').disabled,false);
   get('clearReference').click();assert.equal(get('reconcilePanel').hidden,true);get('run').click();assert.match(get('status').textContent,/both previous and current/);
 });
+test('standalone preflight scans whole export and displays WBS finding',()=>{
+  const get=bundledApp();get('preflightTab').click();get('demo').click();
+  assert.equal(get('results').hidden,false);assert.equal(get('metrics').children.length,7);
+  assert.equal(get('referenceWrap').hidden,true);assert.equal(get('currentSelectWrap').hidden,true);
+  assert.ok(get('body').children.length>=1);assert.equal(get('export').disabled,false);
+  get('auditTab').click();get('run').click();assert.equal(get('metrics').children.length,18);
+});

@@ -1,6 +1,6 @@
 # Planning Toolkit Lite
 
-**Version 0.7.0 · Local-first project controls**
+**Version 0.8.0 · Local-first project controls**
 
 A free, open-source browser-based schedule review utility for planning engineers, construction teams and project controls professionals working with Primavera P6 XER exports.
 
@@ -20,6 +20,7 @@ Planning engineers frequently need to inspect schedule exports and compare progr
 
 - Read XER activity, project, WBS, relationship and assignment records.
 - Run a whole-export preflight to detect structural, WBS, activity, assignment and date integrity issues.
+- Evaluate an 11-check schedule health scorecard with configurable screening limits, known eligible denominators and explicit incomplete/unavailable statuses.
 - Review missing predecessors/successors, high and negative total float, long remaining durations, mandatory and other constraints, duplicate IDs and activity codes.
 - Flag duplicate, self, unknown-type, negative-lag, or external/missing-endpoint relationships.
 - Flag activities blocked by cycles in the activity relationship graph.
@@ -49,6 +50,7 @@ Planning engineers frequently need to inspect schedule exports and compare progr
 7. Choose **Resources** for assignment totals and optional reference matching.
 8. Choose **Update reconciliation** to compare the previous and current monthly XERs (one project in each) by activity and resource.
 9. Choose **XER preflight** before analysis to screen the entire export for integrity findings.
+10. Choose **Health scorecard** to check one project against configurable thresholds and export both summary and supporting records.
 
 Alternatively, launch the modular source with a local web server:
 
@@ -112,6 +114,16 @@ The **XER preflight** tab reviews the entire current export (not just the select
 
 Missing optional table headers are reported rather than interpreted as a clean check. External ties and omitted project root parents can be legitimate; actual milestone dates can differ in representation. The tool flags them for review rather than deleting or changing any source records. It does not enforce all P6 schema rules or certify compliance with a contract or owner standard. The fictional demo intentionally includes activity A150 referring to absent WBS ID 999; use it to reproduce one error.
 
+## Schedule health scorecard
+
+Choose one project and select Health scorecard. Set hours/day, high-float and remaining-duration cutoffs, plus maximum percentages for missing predecessors/successors, high float, long duration, positive lag and non-FS links. Defaults (8 hours/day, 44 days, 5%, 5%, 5%, 5%, 10%) are illustrative and **not** a formal DCMA, NWC or contractual standard. Negative float, primary/secondary mandatory constraints, negative lag and duplicate relationship rows use a zero-percent limit.
+
+Each check presents flagged count, known eligible count, unknown count, observed percentage (flagged / known eligible × 100), limit and result. A percentage equal to the limit is within limit. Unknown values or unknown eligibility cause Incomplete even if known rows alone appear within limit. Missing required columns or malformed relationship structure are Unavailable; zero eligible records are Not applicable. Malformed TASK structures or duplicate activity IDs require preflight review first. A malformed export may have risks outside the scorecard: use the separate whole-file preflight.
+
+Activity checks exclude completed activities. Open-end checks exclude the relevant start/finish milestones and count recorded external connections, but not self-links. Long duration excludes milestones; unsupported activity types cannot reliably determine milestone exemptions. Relationship rates use recorded rows touching selected activities; duplicate rows can influence those rates and are flagged separately. The secondary constraint check needs the secondary column to be exported. No composite numeric compliance grade is calculated.
+
+The summary CSV includes definitions, limits and counts; **Export flagged / unknown records** provides the activity or relationship identifiers and associated check for review. The fictional update has 1 of 5 open activities with high total float (20%), 1 of 4 non-milestone open activities with long duration (25%) and one non-FS link in 7 (about 14.29%). Review the underlying project requirements, calendars, external logic and missing values before interpreting the report.
+
 ## GitHub Pages
 
 The project includes a Pages deployment workflow for a static, public demo with no file-upload backend. In repository **Settings → Pages**, select **GitHub Actions** as the publishing source if Pages has not already been enabled. After changes reach main, the workflow builds, tests, uploads and deploys the static files. No private project data is included. Local processing still applies when using the hosted version.
@@ -142,6 +154,8 @@ The build recreates standalone.html from the modular source. Keep it committed a
 - `src/reconcile.mjs`: monthly activity-resource reconciliation and data-quality diagnostics
 - `src/reconcile-ui.mjs`: reconciliation filtering, paging and export
 - `src/preflight.mjs`: whole-export integrity checks
+- `src/scorecard.mjs`: configurable health metrics and evidence rows
+- `tests/scorecard.test.mjs`: scorecard thresholds, coverage and denominator regression tests
 - `tests/preflight.test.mjs`: structural and reference integrity regression tests
 - `tests/reconcile.test.mjs`: stable matching, numeric validation, aggregation and ambiguity regressions
 - `tests/analysis.test.mjs`: schedule logic, risk and resource regression tests

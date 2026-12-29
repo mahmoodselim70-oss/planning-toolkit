@@ -19,10 +19,11 @@ nav{flex-wrap:wrap;gap:4px 18px}.performance-inputs{display:grid;grid-template-c
 <header><div class="brand"><span class="mark" aria-hidden="true">▥</span><div>Planning Toolkit Lite<small>PROJECT CONTROLS</small></div></div><span class="local"><span class="dot"></span> Local processing</span></header>
 <main>
 <section class="intro"><div><h1 id="pageTitle">Schedule review</h1><p id="pageDescription">Review Primavera P6 XER exports and compare schedule updates.</p></div><button id="demo" class="secondary">Load sample project</button></section>
-<nav aria-label="Review mode"><button class="tab active" id="auditTab" aria-selected="true">Health check</button><button class="tab" id="compareTab" aria-selected="false">Compare updates</button><button class="tab" id="performanceTab" aria-selected="false">Cost &amp; EVM</button><button class="tab" id="timelineTab" aria-selected="false">Timeline &amp; logic</button><button class="tab" id="resourcesTab" aria-selected="false">Resources</button><button class="tab" id="reconcileTab" aria-selected="false">Update reconciliation</button><button class="tab" id="preflightTab" aria-selected="false">XER preflight</button></nav>
+<nav aria-label="Review mode"><button class="tab active" id="auditTab" aria-selected="true">Health check</button><button class="tab" id="compareTab" aria-selected="false">Compare updates</button><button class="tab" id="performanceTab" aria-selected="false">Cost &amp; EVM</button><button class="tab" id="timelineTab" aria-selected="false">Timeline &amp; logic</button><button class="tab" id="resourcesTab" aria-selected="false">Resources</button><button class="tab" id="reconcileTab" aria-selected="false">Update reconciliation</button><button class="tab" id="preflightTab" aria-selected="false">XER preflight</button><button class="tab" id="scorecardTab" aria-selected="false">Health scorecard</button></nav>
 <section id="scheduleInputs" class="panel"><div class="files"><label class="upload"><span>Current schedule</span><input id="currentFile" type="file" accept=".xer,.txt"><small id="currentName">No XER selected</small></label><label id="currentSelectWrap" class="selectwrap" hidden><span>Current project</span><select id="currentProject"></select></label><label id="referenceWrap" class="upload" hidden><span>Reference schedule</span><input id="referenceFile" type="file" accept=".xer,.txt"><small id="referenceName">No XER selected</small><button type="button" id="clearReference" class="secondary">Clear reference</button></label><label id="referenceSelectWrap" class="selectwrap" hidden><span>Reference project</span><select id="referenceProject"></select></label></div>
 <div id="thresholds"><label>Hours / day<input id="hours" type="number" min="0.1" step="0.1" value="8"></label><label>High float (days)<input id="float" type="number" min="0" value="44"></label><label>Long duration (days)<input id="duration" type="number" min="0" value="44"></label></div>
-<div class="actions"><button id="run">Run review</button><button id="export" class="secondary" disabled>Export CSV</button><button id="exportLinks" class="secondary" hidden>Export relationship issues</button></div>
+<div id="scoreThresholds" hidden><p class="footnote">Example screening limits (%). Adapt these to your approved project requirements; these are not an official compliance score.</p><div class="reconcile-filters"><label>Missing links %<input id="scoreOpen" type="number" min="0" max="100" step="0.1" value="5"></label><label>High float %<input id="scoreFloat" type="number" min="0" max="100" step="0.1" value="5"></label><label>Long duration %<input id="scoreLong" type="number" min="0" max="100" step="0.1" value="5"></label><label>Positive lag %<input id="scoreLag" type="number" min="0" max="100" step="0.1" value="5"></label><label>Non-FS %<input id="scoreNonFS" type="number" min="0" max="100" step="0.1" value="10"></label></div></div>
+<div class="actions"><button id="run">Run review</button><button id="export" class="secondary" disabled>Export CSV</button><button id="exportLinks" class="secondary" hidden>Export relationship issues</button><button id="scoreEvidenceExport" class="secondary" hidden>Export flagged / unknown records</button></div>
 <p id="status" role="status" aria-live="polite">Choose an XER file or load the fictional sample project.</p></section>
 <section id="results" hidden>
 <div id="metrics" class="metrics"></div><div id="notes" class="notice"></div>
@@ -1197,16 +1198,85 @@ function preflightXER(data){
   return {issues,summary};
 }
 
+/** Configurable, transparent schedule review metrics; not an official certification. */
+const SCORE_DEFAULTS={hours:8,floatDays:44,durationDays:44,open:5,highFloat:5,long:5,positiveLag:5,nonFS:10};
+const scText=v=>String(v??'').trim();
+const scNum=v=>scText(v)&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(scText(v))&&Number.isFinite(Number(v))?Number(v):null;
+const scStatus=a=>{const s=scText(a.status_code).toUpperCase();return ['TK_COMPLETE','COMPLETE','COMPLETED'].includes(s)?'complete':['TK_ACTIVE','TK_NOTSTART','ACTIVE','NOTSTART','NOT STARTED'].includes(s)?'open':'unknown';};
+const scType=a=>scText(a.task_type).toUpperCase();
+const scMilestone=a=>['TT_MILE','TT_FINMILE'].includes(scType(a));
+const scCode=a=>scText(a.task_code)||scText(a.task_id);
+function scheduleScorecard(data,options={}){
+  const c={...SCORE_DEFAULTS,...options};
+  for(const k of Object.keys(SCORE_DEFAULTS)){const v=scNum(c[k]);if(v===null||v<0||(k==='hours'&&v===0)||(!['hours','floatDays','durationDays'].includes(k)&&v>100))throw new Error('Invalid scorecard threshold: '+k);c[k]=v;}
+  const activities=data.activities||[],links=data.relationships||[],fields=data.tableFields||{},ids=new Set();
+  if(!activities.length)throw new Error('No activities in the selected project.');
+  if(new Set(activities.map(a=>scText(a.proj_id))).size>1)throw new Error('Select one project for the scorecard.');
+  for(const a of activities){const k=scText(a.task_id);if(!k||ids.has(k))throw new Error('Missing or duplicate activity IDs. Run XER preflight first.');ids.add(k);}
+  const rows=[],evidence=[];
+  const malformed=new Set((data.parseDiagnostics||[]).map(d=>d.table));
+  if(malformed.has('TASK'))throw new Error('Malformed TASK structure. Run XER preflight first.');
+  const asActivity=a=>({code:scCode(a),name:scText(a.task_name),project:scText(a.proj_id)});
+  const codes=new Map(activities.map(a=>[scText(a.task_id),scCode(a)]));
+  const asLink=r=>({code:(codes.get(scText(r.pred_task_id))||scText(r.pred_task_id)||'(missing)')+' → '+(codes.get(scText(r.task_id))||scText(r.task_id)||'(missing)'),name:scText(r.pred_type),project:''});
+  const incoming=new Set(),outgoing=new Set();
+  const haveLinks=!!data.hasRelationships&&!malformed.has('TASKPRED')&&['task_id','pred_task_id'].every(k=>(fields.TASKPRED||[]).includes(k));
+  for(const r of links){const p=scText(r.pred_task_id),s=scText(r.task_id);if(p&&s&&p!==s){incoming.add(s);outgoing.add(p);}}
+  const unavailable=(type,limit,definition)=>rows.push({type,verdict:'Unavailable',count:null,eligible:null,unknown:null,rate:null,limit,definition});
+  const check=(type,limit,definition,records,identify,evaluate,available=true)=>{
+    if(!available){unavailable(type,limit,definition);return;}
+    let count=0,eligible=0,unknown=0;
+    for(const r of records){
+      const result=evaluate(r);
+      if(result===undefined)continue; // not part of denominator
+      if(result===null){unknown++;evidence.push({type,...identify(r),finding:'Unknown / incomplete'});continue;}
+      eligible++;
+      if(result){count++;evidence.push({type,...identify(r),finding:'Flagged'});}
+    }
+    // Unknown eligibility or value must never be scored as a pass; percentage is observed known records only.
+    const rate=eligible?100*count/eligible:null;
+    const verdict=unknown?'Incomplete':rate===null?'Not applicable':rate>limit?'Exceeds':'Within limit';
+    rows.push({type,verdict,count,eligible,unknown,rate:rate===null?null:Number(rate.toFixed(6)),limit,definition});
+  };
+  const activity=(type,limit,definition,evaluate,available=true,exclude=()=>false)=>check(type,limit,definition,activities,asActivity,a=>{
+    if(scStatus(a)==='complete'||exclude(a))return undefined;
+    if(scStatus(a)==='unknown')return null;
+    return evaluate(a);
+  },available);
+  const aFields=fields.TASK||[],lFields=fields.TASKPRED||[];
+  const typeKnown=a=>['TT_TASK','TT_RSRC','TT_LOE','TT_WBS','TT_MILE','TT_FINMILE'].includes(scType(a));
+  activity('Missing predecessors',c.open,'Open activities except start milestones; recorded incoming ties, including external ties; self ties excluded.',a=>typeKnown(a)?!incoming.has(scText(a.task_id)):null,haveLinks,a=>scType(a)==='TT_MILE');
+  activity('Missing successors',c.open,'Open activities except finish milestones; recorded outgoing ties, including external ties; self ties excluded.',a=>typeKnown(a)?!outgoing.has(scText(a.task_id)):null,haveLinks,a=>scType(a)==='TT_FINMILE');
+  const float=(a,fn)=>{const n=scNum(a.total_float_hr_cnt);return n===null?null:fn(n/c.hours);};
+  activity('High total float',c.highFloat,'Open activities with total float above '+c.floatDays+' days ('+c.hours+' h/day).',a=>float(a,n=>n>c.floatDays),aFields.includes('total_float_hr_cnt'));
+  activity('Negative total float',0,'Open activities with total float below zero.',a=>float(a,n=>n<0),aFields.includes('total_float_hr_cnt'));
+  activity('Long remaining duration',c.long,'Open non-milestone activities above '+c.durationDays+' days ('+c.hours+' h/day).',a=>{const n=scNum(a.remain_drtn_hr_cnt);return !typeKnown(a)||n===null||n<0?null:n/c.hours>c.durationDays;},aFields.includes('remain_drtn_hr_cnt'),scMilestone);
+  for(const [field,label] of [['cstr_type','Primary mandatory constraints'],['cstr_type2','Secondary mandatory constraints']]){
+    activity(label,0,'Open activities with '+field+' equal to CS_MSO or CS_MFO; blank exported value means no constraint.',a=>['CS_MSO','CS_MFO'].includes(scText(a[field]).toUpperCase()),aFields.includes(field));
+  }
+  const lag=(r,fn)=>{const n=scNum(r.lag_hr_cnt);return n===null?null:fn(n);};
+  check('Positive lag links',c.positiveLag,'Recorded relationship rows touching selected activities; lag > 0 hours.',links,asLink,r=>lag(r,n=>n>0),haveLinks&&lFields.includes('lag_hr_cnt'));
+  check('Negative lag links',0,'Recorded relationship rows touching selected activities; lag < 0 hours.',links,asLink,r=>lag(r,n=>n<0),haveLinks&&lFields.includes('lag_hr_cnt'));
+  check('Non-FS relationships',c.nonFS,'Recorded relationship rows touching selected activities; SS, FF or SF among known types.',links,asLink,r=>{const t=scText(r.pred_type).toUpperCase().replace(/^PR_/,'');return ['FS','SS','FF','SF'].includes(t)?t!=='FS':null;},haveLinks&&lFields.includes('pred_type'));
+  const seen=new Set();
+  check('Duplicate relationship rows',0,'Repeated predecessor/successor/type records (each additional row flagged); missing endpoints/type are unknown.',links,asLink,r=>{const p=scText(r.pred_task_id),s=scText(r.task_id),t=scText(r.pred_type).toUpperCase().replace(/^PR_/,'');if(!p||!s||!['FS','SS','FF','SF'].includes(t))return null;const k=JSON.stringify([p,s,t]),duplicate=seen.has(k);seen.add(k);return duplicate;},haveLinks&&lFields.includes('pred_type'));
+  const summary={within:0,exceeds:0,incomplete:0,unavailable:0,notApplicable:0};
+  for(const r of rows){const k=({'Within limit':'within','Exceeds':'exceeds','Incomplete':'incomplete','Unavailable':'unavailable','Not applicable':'notApplicable'})[r.verdict];summary[k]++;}
+  return {rows,evidence,summary,options:c};
+}
+
 const $=id=>document.getElementById(id);
 const state={mode:'audit',current:null,reference:null,rows:[],linkRows:[],page:0,columns:[],ready:false};
 const pageSize=100;
+const scoreFields=['type','verdict','count','eligible','unknown','rate','limit','definition'];
+let scoreEvidence=[];
 const auditFields=['code','name','project','type','severity','detail'];
 const compareFields=['code','name','change','field','before','after','delta'];
-const headings={code:'Activity ID',name:'Activity name',project:'Project ID',type:'Finding',severity:'Severity',detail:'Details',change:'Change',field:'Field',before:'Reference',after:'Current',delta:'Difference'};
+const headings={code:'Activity ID',name:'Activity name',project:'Project ID',type:'Finding',verdict:'Result',count:'Flagged',eligible:'Known eligible',unknown:'Unknown',rate:'Observed %',limit:'Limit %',definition:'Check definition',severity:'Severity',detail:'Details',change:'Change',field:'Field',before:'Reference',after:'Current',delta:'Difference'};
 function node(tag,value,klass){const el=document.createElement(tag);el.textContent=String(value??'');if(klass)el.className=klass;return el;}
 function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error);}
 function clearResults(){
-  resetAdvancedUI();resetReconcileUI();state.ready=false;state.rows=[];state.linkRows=[];$('results').hidden=true;$('export').disabled=true;$('exportLinks').hidden=true;
+  resetAdvancedUI();resetReconcileUI();scoreEvidence=[];$('scoreEvidenceExport').hidden=true;state.ready=false;state.rows=[];state.linkRows=[];$('results').hidden=true;$('export').disabled=true;$('exportLinks').hidden=true;
 }
 function setData(which, data, name){
   state[which]=data;$ (which+'Name').textContent=name;
@@ -1216,7 +1286,7 @@ function setData(which, data, name){
   const names=new Map(data.projects.map(p=>[String(p.proj_id),p.proj_short_name||p.proj_id]));
   if(ids.length>1) select.append(new Option('All projects',''));
   ids.forEach(id=>select.append(new Option(names.get(id)||id||'Unnamed project',id)));
-  wrap.hidden=ids.length<=1||state.mode==='preflight'||(which==='reference'&&state.mode==='audit');
+  wrap.hidden=ids.length<=1||state.mode==='preflight'||(which==='reference'&&['audit','preflight','scorecard'].includes(state.mode));
   clearResults();
   status(name+' loaded. Run the review.');
 }
@@ -1239,19 +1309,19 @@ $('clearReference').onclick=()=>{
 };
 function mode(next){
   state.mode=next;
-  const isAudit=next==='audit', isPerformance=next==='performance', isTimeline=next==='timeline', isResource=next==='resources', isReconcile=next==='reconcile', isPreflight=next==='preflight';
+  const isAudit=next==='audit', isPerformance=next==='performance', isTimeline=next==='timeline', isResource=next==='resources', isReconcile=next==='reconcile', isPreflight=next==='preflight', isScore=next==='scorecard';
   $('scheduleInputs').hidden=isPerformance;$('performancePanel').hidden=!isPerformance;$('demo').hidden=isPerformance;
-  $('pageTitle').textContent=isPerformance?'Cost & earned value':isTimeline?'Timeline & logic':isResource?'Resource analysis':isReconcile?'Update reconciliation':isPreflight?'XER preflight':'Schedule review';
-  $('pageDescription').textContent=isPerformance?'Analyze monthly cost performance, earned value and cash outflow.':isTimeline?'Review date variance, remaining network logic and duration risk.':isResource?'Summarize Primavera XER resource assignments without mixing units.':isReconcile?'Compare actual, planned and remaining quantities and costs per activity and resource.':isPreflight?'Inspect the entire export for structural, WBS, assignment and date integrity issues.':'Review Primavera P6 XER exports and compare schedule updates.';
-  for(const [id,active] of [['performanceTab',isPerformance],['timelineTab',isTimeline],['resourcesTab',isResource],['reconcileTab',isReconcile],['preflightTab',isPreflight]]){$(id).classList.toggle('active',active);$(id).setAttribute('aria-selected',String(active));}
+  $('pageTitle').textContent=isPerformance?'Cost & earned value':isTimeline?'Timeline & logic':isResource?'Resource analysis':isReconcile?'Update reconciliation':isPreflight?'XER preflight':isScore?'Health scorecard':'Schedule review';
+  $('pageDescription').textContent=isPerformance?'Analyze monthly cost performance, earned value and cash outflow.':isTimeline?'Review date variance, remaining network logic and duration risk.':isResource?'Summarize Primavera XER resource assignments without mixing units.':isReconcile?'Compare actual, planned and remaining quantities and costs per activity and resource.':isPreflight?'Inspect the entire export for structural, WBS, assignment and date integrity issues.':isScore?'Evaluate configurable schedule-quality thresholds with transparent denominators and coverage.':'Review Primavera P6 XER exports and compare schedule updates.';
+  for(const [id,active] of [['performanceTab',isPerformance],['timelineTab',isTimeline],['resourcesTab',isResource],['reconcileTab',isReconcile],['preflightTab',isPreflight],['scorecardTab',isScore]]){$(id).classList.toggle('active',active);$(id).setAttribute('aria-selected',String(active));}
   $('auditTab').classList.toggle('active',isAudit);$('compareTab').classList.toggle('active',next==='compare');
   $('auditTab').setAttribute('aria-selected',String(isAudit));$('compareTab').setAttribute('aria-selected',String(next==='compare'));
-  $('currentSelectWrap').hidden=isPreflight||$('currentProject').options.length<=1;$('referenceWrap').hidden=isAudit||isPreflight;$('referenceSelectWrap').hidden=isAudit||isPreflight||$('referenceProject').options.length<=1;$('thresholds').hidden=!isAudit;
-  clearResults();if(isPerformance){showPerformanceUI();return;}status(isPreflight?'Load a schedule and review the entire export.':isAudit?'Load a schedule and run the health check.':isTimeline||isResource?'Load the current schedule and optionally a reference schedule.':'Load the current and reference schedules.');
+  $('currentSelectWrap').hidden=isPreflight||$('currentProject').options.length<=1;$('referenceWrap').hidden=isAudit||isPreflight||isScore;$('referenceSelectWrap').hidden=isAudit||isPreflight||isScore||$('referenceProject').options.length<=1;$('thresholds').hidden=!(isAudit||isScore);$('scoreThresholds').hidden=!isScore;
+  clearResults();if(isPerformance){showPerformanceUI();return;}status(isScore?'Select one project and review scorecard thresholds.':isPreflight?'Load a schedule and review the entire export.':isAudit?'Load a schedule and run the health check.':isTimeline||isResource?'Load the current schedule and optionally a reference schedule.':'Load the current and reference schedules.');
 }
 $('auditTab').onclick=()=>mode('audit');$('compareTab').onclick=()=>mode('compare');$('performanceTab').onclick=()=>mode('performance');
 $('timelineTab').onclick=()=>mode('timeline');$('resourcesTab').onclick=()=>mode('resources');
-$('reconcileTab').onclick=()=>mode('reconcile');$('preflightTab').onclick=()=>mode('preflight');
+$('reconcileTab').onclick=()=>mode('reconcile');$('preflightTab').onclick=()=>mode('preflight');$('scorecardTab').onclick=()=>mode('scorecard');
 initPerformanceUI();initAdvancedUI();initReconcileUI();
 $('demo').onclick=()=>{
   $('currentFile').value='';$('referenceFile').value='';
@@ -1279,7 +1349,13 @@ function run(){
     const fmt=n=>n===null?'N/A':n;
     const pct=n=>n===null?'N/A':n.toFixed(1)+'%';
     const money=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:2,minimumFractionDigits:2}).format(n);
-    if(state.mode==='preflight'){
+    if(state.mode==='scorecard'){
+      const inputs={hours:'hours',floatDays:'float',durationDays:'duration',open:'scoreOpen',highFloat:'scoreFloat',long:'scoreLong',positiveLag:'scoreLag',nonFS:'scoreNonFS'};
+      const r=scheduleScorecard(current,Object.fromEntries(Object.entries(inputs).map(([k,id])=>[k,$(id).value])));
+      state.rows=r.rows;state.columns=scoreFields;scoreEvidence=r.evidence;const s=r.summary;
+      metrics([['Checks',r.rows.length],['Within limit',s.within],['Exceeds limit',s.exceeds],['Incomplete',s.incomplete],['Unavailable',s.unavailable],['Not applicable',s.notApplicable]]);
+      $('tableTitle').textContent='Schedule health scorecard';$('notes').textContent='Rates use known eligible records; unknown records prevent a within-limit verdict. No overall compliance score is inferred. Zero-limit checks are negative float, mandatory constraints, negative lags and duplicate links. Hours/day is a user approximation, not activity calendars. Review external links and XER preflight findings separately.';$('linksPanel').hidden=true;$('scoreEvidenceExport').hidden=false;$('scoreEvidenceExport').disabled=!scoreEvidence.length;
+    }else if(state.mode==='preflight'){
       const r=preflightXER(state.current),s=r.summary;state.rows=r.issues;state.columns=auditFields;
       metrics([['Activities',s.activities],['Project records',s.projects],['WBS nodes',fmt(s.wbs)],['Assignments',fmt(s.assignments)],['Errors',s.errors],['Warnings',s.warnings],['Information',s.info]]);
       $('tableTitle').textContent='Whole-export integrity findings';$('notes').textContent='All project records in the export are reviewed, including potential external ties and omitted parents. This is an independent data-quality screen, not P6 recalculation or formal compliance certification.';$('linksPanel').hidden=true;
@@ -1319,7 +1395,7 @@ function run(){
     }
     state.ready=true;$('results').hidden=false;$('export').disabled=!state.rows.length;
     $('search').value='';$('filter').replaceChildren(new Option('All findings',''));
-    const f=['audit','preflight'].includes(state.mode)?'type':'change';
+    const f=state.mode==='scorecard'?'verdict':['audit','preflight'].includes(state.mode)?'type':'change';
     for(const v of [...new Set(state.rows.map(r=>r[f]))].sort())$('filter').append(new Option(v,v));
     state.page=0;render();status('Review complete. '+state.rows.length+' finding(s) in the main table.');
   }catch(err){status(err.message,true);clearResults();}
@@ -1327,7 +1403,7 @@ function run(){
 function render(){
   if(!state.ready)return;
   const q=$('search').value.toLowerCase().trim(), f=$('filter').value;
-  const rows=state.rows.filter(r=>(!f||r[['audit','preflight'].includes(state.mode)?'type':'change']===f)&&(!q||Object.values(r).join(' ').toLowerCase().includes(q)));
+  const rows=state.rows.filter(r=>(!f||r[state.mode==='scorecard'?'verdict':['audit','preflight'].includes(state.mode)?'type':'change']===f)&&(!q||Object.values(r).join(' ').toLowerCase().includes(q)));
   const pages=Math.max(1,Math.ceil(rows.length/pageSize));state.page=Math.min(state.page,pages-1);
   const header=node('tr','');state.columns.forEach(c=>header.append(node('th',headings[c]||c)));$('head').replaceChildren(header);
   const body=$('body');body.replaceChildren();
@@ -1335,7 +1411,7 @@ function render(){
     const tr=node('tr','');
     for(const c of state.columns){
       const td=node('td','');
-      if(c==='severity'||c==='change')td.append(node('span',r[c],'pill '+r[c]));else td.textContent=String(r[c]??'');
+      if(c==='verdict')td.append(node('span',r[c],'pill '+(r[c]==='Within limit'?'info':r[c]==='Exceeds'?'error':'warning')));else if(c==='severity'||c==='change')td.append(node('span',r[c],'pill '+r[c]));else td.textContent=String(r[c]??(state.mode==='scorecard'?'N/A':''));
       tr.append(td);
     }
     body.append(tr);
@@ -1351,7 +1427,9 @@ function download(rows,columns,filename){
 $('run').onclick=run;
 $('search').oninput=$('filter').onchange=()=>{state.page=0;render();};
 $('prev').onclick=()=>{state.page--;render();};$('next').onclick=()=>{state.page++;render();};
-$('export').onclick=()=>download(state.rows,state.columns,state.mode==='preflight'?'xer-preflight.csv':state.mode==='audit'?'schedule-health.csv':'schedule-comparison.csv');
+$('export').onclick=()=>download(state.rows,state.columns,state.mode==='scorecard'?'health-scorecard.csv':state.mode==='preflight'?'xer-preflight.csv':state.mode==='audit'?'schedule-health.csv':'schedule-comparison.csv');
 $('exportLinks').onclick=()=>download(state.linkRows,['predecessor','successor','type','issue'],'relationship-findings.csv');
+
+$('scoreEvidenceExport').onclick=()=>download(scoreEvidence,['type','code','name','project','finding'],'scorecard-flagged-unknown.csv');
 
 </script></body></html>

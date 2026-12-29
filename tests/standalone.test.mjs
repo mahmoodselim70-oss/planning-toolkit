@@ -82,3 +82,12 @@ test('standalone preflight scans whole export and displays WBS finding',()=>{
   assert.ok(get('body').children.length>=1);assert.equal(get('export').disabled,false);
   get('auditTab').click();get('run').click();assert.equal(get('metrics').children.length,18);
 });
+test('standalone health scorecard supports custom limits and evidence export',()=>{
+  const get=bundledApp();get('scorecardTab').click();get('demo').click();
+  assert.equal(get('results').hidden,false);assert.equal(get('metrics').children.length,6);
+  assert.equal(get('body').children.length,11);assert.equal(get('scoreEvidenceExport').hidden,false);assert.equal(get('scoreEvidenceExport').disabled,false);
+  const high=()=>get('body').children.find(r=>r.children[0].textContent==='High total float');
+  assert.equal(high().children[1].children[0].textContent,'Exceeds');
+  get('scoreFloat').value='20';get('run').click();assert.equal(high().children[1].children[0].textContent,'Within limit');
+  get('auditTab').click();assert.equal(get('scoreEvidenceExport').hidden,true);
+});

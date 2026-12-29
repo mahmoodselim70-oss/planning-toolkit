@@ -10,6 +10,7 @@ const analysisUI=get('src/analysis-ui.mjs').replace(/^import .*;\r?\n/gm,'').rep
 const reconcile=get('src/reconcile.mjs').replace(/^export /gm,'');
 const reconcileUI=get('src/reconcile-ui.mjs').replace(/^import .*;\r?\n/gm,'').replace(/^export /gm,'');
 const preflight=get('src/preflight.mjs').replace(/^import .*;\r?\n/gm,'').replace(/^export /gm,'');
+const scorecard=get('src/scorecard.mjs').replace(/^export /gm,'');
 const app=get('src/app.mjs').replace(/^import .*;\r?\n/gm,'');
-const html=get('index.html').replace('<link rel="stylesheet" href="src/style.css">','<style>'+css+'</style>').replace('<script type="module" src="src/app.mjs"></script>','<script type="module">\n'+core+'\n' +demo+'\n'+evm+'\n'+evmUI+'\n'+analysis+'\n'+analysisUI+'\n'+reconcile+'\n'+reconcileUI+'\n'+preflight+'\n'+app+'\n</script>');
+const html=get('index.html').replace('<link rel="stylesheet" href="src/style.css">','<style>'+css+'</style>').replace('<script type="module" src="src/app.mjs"></script>','<script type="module">\n'+core+'\n' +demo+'\n'+evm+'\n'+evmUI+'\n'+analysis+'\n'+analysisUI+'\n'+reconcile+'\n'+reconcileUI+'\n'+preflight+'\n'+scorecard+'\n'+app+'\n</script>');
 writeFileSync(new URL('../standalone.html',import.meta.url),html);

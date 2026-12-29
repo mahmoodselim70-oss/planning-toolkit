@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+- Add a configurable 11-check health scorecard with transparent counts, denominators, percentages and limits.
+- Distinguish incomplete, unavailable and not applicable checks from within-limit results.
+- Export summary and flagged/unknown activity or relationship records as separate CSVs.
+- Add scorecard regression tests, real-browser coverage and English/Arabic documentation.
+
 ## 0.7.0
 - Add whole-export XER preflight for structural/header diagnostics, duplicate identifiers, WBS membership and hierarchy cycles, unresolved links and resource assignments, numeric ranges, dates and status consistency.
 - Add searchable findings and CSV export with explicit missing-data and external-scope caveats.

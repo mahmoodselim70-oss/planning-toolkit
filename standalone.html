@@ -20,7 +20,7 @@ nav{flex-wrap:wrap;gap:4px 18px}.performance-inputs{display:grid;grid-template-c
 <main>
 <section class="intro"><div><h1 id="pageTitle">Schedule review</h1><p id="pageDescription">Review Primavera P6 XER exports and compare schedule updates.</p></div><button id="demo" class="secondary">Load sample project</button></section>
 <nav aria-label="Review mode"><button class="tab active" id="auditTab" aria-selected="true">Health check</button><button class="tab" id="compareTab" aria-selected="false">Compare updates</button><button class="tab" id="performanceTab" aria-selected="false">Cost &amp; EVM</button><button class="tab" id="timelineTab" aria-selected="false">Timeline &amp; logic</button><button class="tab" id="resourcesTab" aria-selected="false">Resources</button><button class="tab" id="reconcileTab" aria-selected="false">Update reconciliation</button><button class="tab" id="preflightTab" aria-selected="false">XER preflight</button><button class="tab" id="scorecardTab" aria-selected="false">Health scorecard</button><button class="tab" id="delayTab" aria-selected="false">Delay movement</button></nav>
-<section id="scheduleInputs" class="panel"><div class="files"><label class="upload"><span>Current schedule</span><input id="currentFile" type="file" accept=".xer,.txt"><small id="currentName">No XER selected</small></label><label id="currentSelectWrap" class="selectwrap" hidden><span>Current project</span><select id="currentProject"></select></label><label id="referenceWrap" class="upload" hidden><span>Reference schedule</span><input id="referenceFile" type="file" accept=".xer,.txt"><small id="referenceName">No XER selected</small><button type="button" id="clearReference" class="secondary">Clear reference</button></label><label id="referenceSelectWrap" class="selectwrap" hidden><span>Reference project</span><select id="referenceProject"></select></label></div>
+<section id="scheduleInputs" class="panel"><label class="selectwrap"><span>XER text encoding (applies to both schedules)</span><select id="xerEncoding"><option value="auto">Auto (UTF-8, then Windows-1252)</option><option value="windows-1256">Windows-1256 (legacy Arabic)</option></select></label><p class="footnote">Choose before selecting files. Changing encoding clears loaded schedules; select them again.</p><div class="files"><label class="upload"><span>Current schedule</span><input id="currentFile" type="file" accept=".xer,.txt"><small id="currentName">No XER selected</small></label><label id="currentSelectWrap" class="selectwrap" hidden><span>Current project</span><select id="currentProject"></select></label><label id="referenceWrap" class="upload" hidden><span>Reference schedule</span><input id="referenceFile" type="file" accept=".xer,.txt"><small id="referenceName">No XER selected</small><button type="button" id="clearReference" class="secondary">Clear reference</button></label><label id="referenceSelectWrap" class="selectwrap" hidden><span>Reference project</span><select id="referenceProject"></select></label></div>
 <div id="thresholds"><label>Hours / day<input id="hours" type="number" min="0.1" step="0.1" value="8"></label><label>High float (days)<input id="float" type="number" min="0" value="44"></label><label>Long duration (days)<input id="duration" type="number" min="0" value="44"></label></div>
 <div id="scoreThresholds" hidden><p class="footnote">Example screening limits (%). Adapt these to your approved project requirements; these are not an official compliance score.</p><div class="reconcile-filters"><label>Missing links %<input id="scoreOpen" type="number" min="0" max="100" step="0.1" value="5"></label><label>High float %<input id="scoreFloat" type="number" min="0" max="100" step="0.1" value="5"></label><label>Long duration %<input id="scoreLong" type="number" min="0" max="100" step="0.1" value="5"></label><label>Positive lag %<input id="scoreLag" type="number" min="0" max="100" step="0.1" value="5"></label><label>Non-FS %<input id="scoreNonFS" type="number" min="0" max="100" step="0.1" value="10"></label></div></div>
 <div class="actions"><button id="run">Run review</button><button id="export" class="secondary" disabled>Export CSV</button><button id="exportLinks" class="secondary" hidden>Export relationship issues</button><button id="scoreEvidenceExport" class="secondary" hidden>Export flagged / unknown records</button></div>
@@ -110,8 +110,10 @@ const code = a => clean(a.task_code) || id(a);
 const project = a => clean(a.proj_id);
 const key = (p,c) => JSON.stringify([p,c]);
 const validDate = v => clean(v) || null;
-function decodeXER(bytes) {
+function decodeXER(bytes, encoding='auto') {
   const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (encoding === 'windows-1256') return new TextDecoder(encoding).decode(view);
+  if (encoding !== 'auto') throw new Error('Unsupported XER encoding.');
   let raw = new TextDecoder('utf-8').decode(view);
   if (raw.includes('\uFFFD')) raw = new TextDecoder('windows-1252').decode(view);
   return raw;
@@ -1325,6 +1327,7 @@ function analyzeDelayMovement(previous,current){
 const $=id=>document.getElementById(id);
 const state={mode:'audit',current:null,reference:null,rows:[],linkRows:[],page:0,columns:[],ready:false};
 const pageSize=100;
+const loadSerial={current:0,reference:0};
 const delayFields=['code','name','milestone','change','finishMovementDays','comparison','previousFinish','currentFinish','previousBasis','currentBasis','floatMovementHours','remainingMovementHours','progressMovementPP','previousStatus','currentStatus','previousFloatHours','currentFloatHours','previousRemainingHours','currentRemainingHours','previousPhysicalPct','currentPhysicalPct','note'];
 const scoreFields=['type','verdict','count','eligible','unknown','rate','limit','definition'];
 let scoreEvidence=[];
@@ -1348,20 +1351,29 @@ function setData(which, data, name){
   clearResults();
   status(name+' loaded. Run the review.');
 }
+function resetSchedule(which){
+  ++loadSerial[which];state[which]=null;$(which+'File').value='';$(which+'Name').textContent='No XER selected';
+  $(which+'Project').replaceChildren();$(which+'SelectWrap').hidden=true;
+}
+$('xerEncoding').addEventListener('change',()=>{
+  resetSchedule('current');resetSchedule('reference');clearResults();
+  status('Encoding changed. Select the schedules again.');
+});
 for(const which of ['current','reference']){
   $(which+'File').addEventListener('change',async e=>{
     const file=e.target.files[0];if(!file)return;
+    const serial=++loadSerial[which],encoding=$('xerEncoding').value;
     try{
       if(file.size>80*1024*1024) throw new Error('File exceeds the 80 MB browser limit.');
       const bytes=await file.arrayBuffer();
-      setData(which,parseXER(decodeXER(bytes)),file.name);
-    }catch(err){state[which]=null;$(which+'Name').textContent='No valid XER loaded';$(which+'SelectWrap').hidden=true;clearResults();status(err.message,true);}
+      if(serial!==loadSerial[which])return;
+      setData(which,parseXER(decodeXER(bytes,encoding)),file.name);
+    }catch(err){if(serial!==loadSerial[which])return;state[which]=null;$(which+'Name').textContent='No valid XER loaded';$(which+'SelectWrap').hidden=true;clearResults();status(err.message,true);}
   });
   $(which+'Project').addEventListener('change',()=>{clearResults();status('Project selection changed. Run the review.');});
 }
 $('clearReference').onclick=()=>{
-  state.reference=null;$('referenceFile').value='';$('referenceName').textContent='No XER selected';
-  $('referenceProject').replaceChildren();$('referenceSelectWrap').hidden=true;clearResults();status('Reference cleared. Run a new review.');
+  resetSchedule('reference');clearResults();status('Reference cleared. Run a new review.');
 };
 function mode(next){
   state.mode=next;
@@ -1380,7 +1392,7 @@ $('timelineTab').onclick=()=>mode('timeline');$('resourcesTab').onclick=()=>mode
 $('reconcileTab').onclick=()=>mode('reconcile');$('preflightTab').onclick=()=>mode('preflight');$('scorecardTab').onclick=()=>mode('scorecard');$('delayTab').onclick=()=>mode('delay');
 initPerformanceUI();initAdvancedUI();initReconcileUI();
 $('demo').onclick=()=>{
-  $('currentFile').value='';$('referenceFile').value='';
+  resetSchedule('current');resetSchedule('reference');
   setData('current',parseXER(updatedDemoXER),'Fictional sample — updated');
   setData('reference',parseXER(demoXER),'Fictional sample — reference');
   run();

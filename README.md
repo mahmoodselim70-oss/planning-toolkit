@@ -191,7 +191,7 @@ This is an early-stage, independent review tool—not a scheduling engine, a sub
 - WBS, calendars and individual assignment identity changes are not compared. Separate reports provide resource summaries and activity-resource pair reconciliation.
 - Missing-predecessor rate uses incomplete activities excluding start milestones. Missing-successor rate uses incomplete activities excluding finish milestones. High-float rate uses all incomplete activities; non-FS rate uses all recorded relationships including external ties. Rates are not an official compliance score.
 - No Primavera-compatible schedule recalculation, forensic delay causation, automatic EVM extraction from XER, XER modification, or official DCMA/NWC compliance certification is provided. Monthly EVM accepts nonnegative increments only; negative cost corrections and mixed currency conversions are not supported.
-- The parser handles tab-delimited text with UTF-8 or a Windows-1252 fallback. Other encodings and XER export variations may require further work.
+- The parser handles tab-delimited text. **Auto** tries UTF-8 first and falls back to Windows-1252; this behavior is unchanged. For legacy Arabic exports choose **Windows-1256 (legacy Arabic)** from the XER text encoding selector before selecting the current and reference (baseline or previous) schedules. Changing the selection clears both loaded schedules; select them again. Single-byte encodings cannot be reliably detected automatically, so choose the known export code page and check that activity names are correct. Other encodings and XER export variations may require further work. Files are decoded locally in the browser.
 - The browser imposes an 80 MB file limit; large schedules may take time to process.
 
 ## Roadmap

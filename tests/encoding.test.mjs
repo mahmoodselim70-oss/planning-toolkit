@@ -33,3 +33,17 @@ test('UTF-8 XER keeps Arabic activity names unchanged', () => {
   assert.equal(data.activities[0].task_code, 'A100');
   assert.equal(data.activities[0].task_name, 'نشاط');
 });
+
+test('explicit Windows-1256 decodes exact Arabic activity names without changing Auto', () => {
+  const name = 'إعداد وثائق التسليم';
+  // Synthetic bytes for Arabic Windows-1256 (not a real P6 export).
+  const encoded = Buffer.from('c5dacfc7cf20e6cbc7c6de20c7e1cad3e1ede3', 'hex');
+  const [prefix, suffix] = xer('PLACEHOLDER').split('PLACEHOLDER');
+  const bytes = Buffer.concat([Buffer.from(prefix), encoded, Buffer.from(suffix)]);
+  assert.equal(parseXER(decodeXER(bytes, 'windows-1256')).activities[0].task_name, name);
+  assert.notEqual(parseXER(decodeXER(bytes)).activities[0].task_name, name);
+  assert.equal(decodeXER(bytes, 'auto'), decodeXER(bytes));
+  const arrayBuffer = Uint8Array.from(bytes).buffer;
+  assert.equal(parseXER(decodeXER(arrayBuffer, 'windows-1256')).activities[0].task_name, name);
+  assert.throws(() => decodeXER(bytes, 'unknown'), /Unsupported XER encoding/);
+});

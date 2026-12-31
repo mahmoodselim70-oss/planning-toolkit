@@ -10,6 +10,7 @@ import {analyzeDelayMovement} from './delay.mjs';
 const $=id=>document.getElementById(id);
 const state={mode:'audit',current:null,reference:null,rows:[],linkRows:[],page:0,columns:[],ready:false};
 const pageSize=100;
+const loadSerial={current:0,reference:0};
 const delayFields=['code','name','milestone','change','finishMovementDays','comparison','previousFinish','currentFinish','previousBasis','currentBasis','floatMovementHours','remainingMovementHours','progressMovementPP','previousStatus','currentStatus','previousFloatHours','currentFloatHours','previousRemainingHours','currentRemainingHours','previousPhysicalPct','currentPhysicalPct','note'];
 const scoreFields=['type','verdict','count','eligible','unknown','rate','limit','definition'];
 let scoreEvidence=[];
@@ -33,20 +34,29 @@ function setData(which, data, name){
   clearResults();
   status(name+' loaded. Run the review.');
 }
+function resetSchedule(which){
+  ++loadSerial[which];state[which]=null;$(which+'File').value='';$(which+'Name').textContent='No XER selected';
+  $(which+'Project').replaceChildren();$(which+'SelectWrap').hidden=true;
+}
+$('xerEncoding').addEventListener('change',()=>{
+  resetSchedule('current');resetSchedule('reference');clearResults();
+  status('Encoding changed. Select the schedules again.');
+});
 for(const which of ['current','reference']){
   $(which+'File').addEventListener('change',async e=>{
     const file=e.target.files[0];if(!file)return;
+    const serial=++loadSerial[which],encoding=$('xerEncoding').value;
     try{
       if(file.size>80*1024*1024) throw new Error('File exceeds the 80 MB browser limit.');
       const bytes=await file.arrayBuffer();
-      setData(which,parseXER(decodeXER(bytes)),file.name);
-    }catch(err){state[which]=null;$(which+'Name').textContent='No valid XER loaded';$(which+'SelectWrap').hidden=true;clearResults();status(err.message,true);}
+      if(serial!==loadSerial[which])return;
+      setData(which,parseXER(decodeXER(bytes,encoding)),file.name);
+    }catch(err){if(serial!==loadSerial[which])return;state[which]=null;$(which+'Name').textContent='No valid XER loaded';$(which+'SelectWrap').hidden=true;clearResults();status(err.message,true);}
   });
   $(which+'Project').addEventListener('change',()=>{clearResults();status('Project selection changed. Run the review.');});
 }
 $('clearReference').onclick=()=>{
-  state.reference=null;$('referenceFile').value='';$('referenceName').textContent='No XER selected';
-  $('referenceProject').replaceChildren();$('referenceSelectWrap').hidden=true;clearResults();status('Reference cleared. Run a new review.');
+  resetSchedule('reference');clearResults();status('Reference cleared. Run a new review.');
 };
 function mode(next){
   state.mode=next;
@@ -65,7 +75,7 @@ $('timelineTab').onclick=()=>mode('timeline');$('resourcesTab').onclick=()=>mode
 $('reconcileTab').onclick=()=>mode('reconcile');$('preflightTab').onclick=()=>mode('preflight');$('scorecardTab').onclick=()=>mode('scorecard');$('delayTab').onclick=()=>mode('delay');
 initPerformanceUI();initAdvancedUI();initReconcileUI();
 $('demo').onclick=()=>{
-  $('currentFile').value='';$('referenceFile').value='';
+  resetSchedule('current');resetSchedule('reference');
   setData('current',parseXER(updatedDemoXER),'Fictional sample — updated');
   setData('reference',parseXER(demoXER),'Fictional sample — reference');
   run();

@@ -14,8 +14,10 @@ const code = a => clean(a.task_code) || id(a);
 const project = a => clean(a.proj_id);
 const key = (p,c) => JSON.stringify([p,c]);
 const validDate = v => clean(v) || null;
-export function decodeXER(bytes) {
+export function decodeXER(bytes, encoding='auto') {
   const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (encoding === 'windows-1256') return new TextDecoder(encoding).decode(view);
+  if (encoding !== 'auto') throw new Error('Unsupported XER encoding.');
   let raw = new TextDecoder('utf-8').decode(view);
   if (raw.includes('\uFFFD')) raw = new TextDecoder('windows-1252').decode(view);
   return raw;

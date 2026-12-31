@@ -49,6 +49,28 @@ try{
     const doc=await call('DOM.getDocument');const {nodeId}=await call('DOM.querySelector',{nodeId:doc.root.nodeId,selector});
     await call('DOM.setFileInputFiles',{nodeId,files:[path]});
   };
+  const checkArabicImport=async()=>{
+    const fixture=(hex)=>Buffer.concat([
+      Buffer.from('%T\tPROJECT\r\n%F\tproj_id\tproj_short_name\r\n%R\t100\tSynthetic\r\n%T\tTASK\r\n%F\ttask_id\tproj_id\ttask_code\ttask_name\r\n%R\t1\t100\tA100\t'),
+      Buffer.from(hex,'hex'),Buffer.from('\r\n')
+    ]);
+    const current=join(directory,'arabic-current.xer'),reference=join(directory,'arabic-reference.xer');
+    await writeFile(current,fixture('c5dacfc7cf20e6cbc7c6de20c7e1cad3e1ede3'));
+    await writeFile(reference,fixture('cdddd120c7e1cee4cfde'));
+    await click('compareTab');
+    const changeEncoding=async value=>evaluate("document.getElementById('xerEncoding').value="+JSON.stringify(value)+"; document.getElementById('xerEncoding').dispatchEvent(new Event('change')); true");
+    await changeEncoding('windows-1256');
+    await setFile('#currentFile',current);
+    await until(()=>evaluate("document.getElementById('currentName').textContent==='arabic-current.xer'"),'Arabic current file');
+    await setFile('#referenceFile',reference);
+    await until(()=>evaluate("document.getElementById('referenceName').textContent==='arabic-reference.xer'"),'Arabic reference file');
+    await click('run');
+    await check("!document.getElementById('results').hidden && document.querySelector('#body').textContent.includes('إعداد وثائق التسليم') && document.querySelector('#body').textContent.includes('حفر الخندق')",'Windows-1256 exact activity names in both schedules');
+    await changeEncoding('auto');
+    await check("document.getElementById('results').hidden && document.getElementById('export').disabled && document.getElementById('currentFile').value==='' && document.getElementById('referenceFile').value==='' && document.getElementById('currentName').textContent==='No XER selected' && document.getElementById('referenceName').textContent==='No XER selected'",'encoding change clears both schedules and results');
+    await click('run');
+    await check("document.getElementById('status').textContent.includes('Select the current XER file first')",'no stale comparison after encoding change');
+  };
   server=createServer(async(req,res)=>{
     const path=String(req.url).split('?')[0].replace(/^\//,'')||'index.html';
     if(!knownFiles.has(path)){res.writeHead(404);res.end();return;}
@@ -79,6 +101,8 @@ try{
   await until(()=>evaluate("document.getElementById('status').textContent.includes('loaded')"),'XER file read');
   await click('run');
   await check("!document.getElementById('results').hidden && document.querySelector('#body img')===null && document.querySelector('#body').textContent.includes('<img src=x onerror=alert(1)>')",'untrusted XER text escaped');
+  await checkArabicImport();
+  await click('demo');
   // EVM CSV file input and downloadable data.
   const csv=join(directory,'monthly.csv');await writeFile(csv,performanceDemoCSV);
   await click('performanceTab');await setFile('#evmFile',csv);
@@ -95,6 +119,8 @@ try{
   await check("!document.getElementById('reconcilePanel').hidden && document.querySelector('#reconcileBody').textContent.includes('+200')",'offline standalone reconciliation');
   await evaluate("document.getElementById('reconcileMeasure').value='actualCost'; document.getElementById('reconcileMeasure').dispatchEvent(new Event('change')); true");
   await check("document.querySelector('#reconcileBody').textContent.includes('+20,000')",'offline actual cost measure switch');
+  await checkArabicImport();
+  await check("document.documentElement.scrollWidth <= innerWidth + 2",'mobile encoding control horizontal overflow');
   assert.deepEqual(exceptions,[],'uncaught page exceptions');
   console.log('Browser smoke checks passed: all review tabs, real file import, escaped uploaded text, responsive layout and local standalone execution.');
 }finally{

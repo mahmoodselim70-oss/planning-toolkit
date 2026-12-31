@@ -14,6 +14,12 @@ const code = a => clean(a.task_code) || id(a);
 const project = a => clean(a.proj_id);
 const key = (p,c) => JSON.stringify([p,c]);
 const validDate = v => clean(v) || null;
+export function decodeXER(bytes) {
+  const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  let raw = new TextDecoder('utf-8').decode(view);
+  if (raw.includes('\uFFFD')) raw = new TextDecoder('windows-1252').decode(view);
+  return raw;
+}
 export function parseXER(raw) {
   const tables = Object.create(null), tableFields = Object.create(null);
   let table = null, fields = null;

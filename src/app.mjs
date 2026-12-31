@@ -1,4 +1,4 @@
-import {parseXER, selectProject, audit, compare, compareRelationships, compareCosts, toCSV} from './core.mjs';
+import {decodeXER, parseXER, selectProject, audit, compare, compareRelationships, compareCosts, toCSV} from './core.mjs';
 import {demoXER, updatedDemoXER} from './demo.mjs';
 import {initPerformanceUI, showPerformanceUI} from './evm-ui.mjs';
 import {initAdvancedUI,resetAdvancedUI,showTimelineReview,showResourceReview} from './analysis-ui.mjs';
@@ -37,9 +37,7 @@ for(const which of ['current','reference']){
     try{
       if(file.size>80*1024*1024) throw new Error('File exceeds the 80 MB browser limit.');
       const bytes=await file.arrayBuffer();
-      let raw=new TextDecoder('utf-8').decode(bytes);
-      if(raw.includes('\uFFFD')) raw=new TextDecoder('windows-1252').decode(bytes);
-      setData(which,parseXER(raw),file.name);
+      setData(which,parseXER(decodeXER(bytes)),file.name);
     }catch(err){state[which]=null;$(which+'Name').textContent='No valid XER loaded';$(which+'SelectWrap').hidden=true;clearResults();status(err.message,true);}
   });
   $(which+'Project').addEventListener('change',()=>{clearResults();status('Project selection changed. Run the review.');});

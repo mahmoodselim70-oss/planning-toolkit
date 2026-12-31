@@ -110,6 +110,12 @@ const code = a => clean(a.task_code) || id(a);
 const project = a => clean(a.proj_id);
 const key = (p,c) => JSON.stringify([p,c]);
 const validDate = v => clean(v) || null;
+function decodeXER(bytes) {
+  const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  let raw = new TextDecoder('utf-8').decode(view);
+  if (raw.includes('\uFFFD')) raw = new TextDecoder('windows-1252').decode(view);
+  return raw;
+}
 function parseXER(raw) {
   const tables = Object.create(null), tableFields = Object.create(null);
   let table = null, fields = null;
@@ -1296,9 +1302,7 @@ for(const which of ['current','reference']){
     try{
       if(file.size>80*1024*1024) throw new Error('File exceeds the 80 MB browser limit.');
       const bytes=await file.arrayBuffer();
-      let raw=new TextDecoder('utf-8').decode(bytes);
-      if(raw.includes('\uFFFD')) raw=new TextDecoder('windows-1252').decode(bytes);
-      setData(which,parseXER(raw),file.name);
+      setData(which,parseXER(decodeXER(bytes)),file.name);
     }catch(err){state[which]=null;$(which+'Name').textContent='No valid XER loaded';$(which+'SelectWrap').hidden=true;clearResults();status(err.message,true);}
   });
   $(which+'Project').addEventListener('change',()=>{clearResults();status('Project selection changed. Run the review.');});

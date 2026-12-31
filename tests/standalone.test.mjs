@@ -91,3 +91,11 @@ test('standalone health scorecard supports custom limits and evidence export',()
   get('scoreFloat').value='20';get('run').click();assert.equal(high().children[1].children[0].textContent,'Within limit');
   get('auditTab').click();assert.equal(get('scoreEvidenceExport').hidden,true);
 });
+test('standalone delay movement separates target movements and requires two exports',()=>{
+  const get=bundledApp();get('delayTab').click();get('demo').click();assert.equal(get('results').hidden,false);
+  assert.equal(get('metrics').children.length,10);
+  const pipe=get('body').children.find(r=>r.children[0].textContent==='A130');
+  assert.equal(pipe.children[3].children[0].textContent,'Slipped');
+  assert.equal(pipe.children[4].textContent,'5');assert.equal(pipe.children[5].textContent,'Target only');
+  get('clearReference').click();get('run').click();assert.match(get('status').textContent,/both previous and current/);
+});

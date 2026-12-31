@@ -15,7 +15,7 @@ const directory=await mkdtemp(join(tmpdir(),'pt-browser-'));
 const proc=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1','--user-data-dir='+join(directory,'profile'),'about:blank'],{stdio:['ignore','ignore','pipe']});
 let stderr='',socket,server;
 proc.stderr.on('data',b=>{stderr=(stderr+b).slice(-4000);});
-const knownFiles=new Set(['index.html','standalone.html','src/app.mjs','src/core.mjs','src/demo.mjs','src/evm.mjs','src/evm-ui.mjs','src/analysis.mjs','src/analysis-ui.mjs','src/reconcile.mjs','src/reconcile-ui.mjs','src/preflight.mjs','src/scorecard.mjs','src/style.css']);
+const knownFiles=new Set(['index.html','standalone.html','src/app.mjs','src/core.mjs','src/demo.mjs','src/evm.mjs','src/evm-ui.mjs','src/analysis.mjs','src/analysis-ui.mjs','src/reconcile.mjs','src/reconcile-ui.mjs','src/preflight.mjs','src/scorecard.mjs','src/delay.mjs','src/style.css']);
 async function until(fn,description,timeout=15000){
   const end=Date.now()+timeout;
   while(Date.now()<end){try{const x=await fn();if(x)return x;}catch{}if(proc.exitCode!==null)throw new Error('Browser exited: '+stderr);await pause(120);}
@@ -65,6 +65,7 @@ try{
   await click('scorecardTab');await click('run');await check("!document.getElementById('results').hidden && document.querySelector('#body').textContent.includes('High total float') && document.querySelector('#body').textContent.includes('Exceeds')",'health scorecard');
   await click('compareTab');await click('run');
   await check("!document.getElementById('results').hidden && document.querySelector('#body').textContent.includes('Lag modified')",'compare sample');
+  await click('delayTab');await click('run');await check("!document.getElementById('results').hidden && document.querySelector('#body').textContent.includes('Target only') && document.querySelector('#body').textContent.includes('Slipped')",'update delay movement');
   await click('timelineTab');await click('run');
   await check("!document.getElementById('timelinePanel').hidden && document.querySelectorAll('#ganttRows .gantt-row').length===7 && !document.getElementById('logicTableWrap').hidden",'timeline and CPM');
   await click('scenarioRun');await check("!document.getElementById('scenarioTableWrap').hidden && document.querySelectorAll('#scenarioMetrics .metric').length===8",'delay scenario');

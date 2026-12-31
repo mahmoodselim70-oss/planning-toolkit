@@ -1,6 +1,6 @@
 # Planning Toolkit Lite
 
-**Version 0.8.0 · Local-first project controls**
+**Version 0.9.0 · Local-first project controls**
 
 A free, open-source browser-based schedule review utility for planning engineers, construction teams and project controls professionals working with Primavera P6 XER exports.
 
@@ -21,6 +21,7 @@ Planning engineers frequently need to inspect schedule exports and compare progr
 - Read XER activity, project, WBS, relationship and assignment records.
 - Run a whole-export preflight to detect structural, WBS, activity, assignment and date integrity issues.
 - Evaluate an 11-check schedule health scorecard with configurable screening limits, known eligible denominators and explicit incomplete/unavailable statuses.
+- Compare finish-date movements between consecutive updates, separating target-only changes from forecast/actual shifts, and review supporting float, duration and progress changes.
 - Review missing predecessors/successors, high and negative total float, long remaining durations, mandatory and other constraints, duplicate IDs and activity codes.
 - Flag duplicate, self, unknown-type, negative-lag, or external/missing-endpoint relationships.
 - Flag activities blocked by cycles in the activity relationship graph.
@@ -51,6 +52,7 @@ Planning engineers frequently need to inspect schedule exports and compare progr
 8. Choose **Update reconciliation** to compare the previous and current monthly XERs (one project in each) by activity and resource.
 9. Choose **XER preflight** before analysis to screen the entire export for integrity findings.
 10. Choose **Health scorecard** to check one project against configurable thresholds and export both summary and supporting records.
+11. Choose **Delay movement** with previous/current exports of the same project scope.
 
 Alternatively, launch the modular source with a local web server:
 
@@ -124,6 +126,16 @@ Activity checks exclude completed activities. Open-end checks exclude the releva
 
 The summary CSV includes definitions, limits and counts; **Export flagged / unknown records** provides the activity or relationship identifiers and associated check for review. The fictional update has 1 of 5 open activities with high total float (20%), 1 of 4 non-milestone open activities with long duration (25%) and one non-FS link in 7 (about 14.29%). Review the underlying project requirements, calendars, external logic and missing values before interpreting the report.
 
+## Update-to-update delay movement
+
+Select the previous update as Reference and the current update as Current, using the same project scope. The **Delay movement** tab compares stable unique activity codes; added and removed codes have no inferred date movement. Malformed activity records, ambiguous codes or multi-project selection are rejected.
+
+For incomplete activities, the selected finish is the early finish when present, otherwise the target finish. Completed activities require actual finish (actual start may serve for a start milestone). Unknown status, invalid preferred dates, missing fields and changed activity types prevent comparable movement. Target-only dates are compared only to other target-only dates, never against actual or early finish. A positive difference is a later finish, negative is earlier; days are elapsed calendar days including fractions, not working days. A target-only slip is not evidence of forecast delay.
+
+Review finish milestones individually and supporting changes to total float and remaining duration (hours), and physical progress (percentage points). Missing/invalid amounts, negative remaining duration, or progress outside 0–100 stay unknown. The built-in example shows a +5-day target finish shift for A130 and a +20-point progress movement for A120. The full CSV retains before/after dates, date basis and supporting values. Use the search and movement filter to isolate activities or milestones.
+
+Do not sum activity slips as a project delay, infer delay causes from correlation, or use the report as an extension-of-time assessment. Actual calendar-aware rescheduling, contemporaneous critical path, causation, concurrency, and entitlement analysis remain outside this tool.
+
 ## GitHub Pages
 
 The project includes a Pages deployment workflow for a static, public demo with no file-upload backend. In repository **Settings → Pages**, select **GitHub Actions** as the publishing source if Pages has not already been enabled. After changes reach main, the workflow builds, tests, uploads and deploys the static files. No private project data is included. Local processing still applies when using the hosted version.
@@ -155,6 +167,8 @@ The build recreates standalone.html from the modular source. Keep it committed a
 - `src/reconcile-ui.mjs`: reconciliation filtering, paging and export
 - `src/preflight.mjs`: whole-export integrity checks
 - `src/scorecard.mjs`: configurable health metrics and evidence rows
+- `src/delay.mjs`: update-to-update finish movement and supporting variance calculations
+- `tests/delay.test.mjs`: date basis, movement and scope regression tests
 - `tests/scorecard.test.mjs`: scorecard thresholds, coverage and denominator regression tests
 - `tests/preflight.test.mjs`: structural and reference integrity regression tests
 - `tests/reconcile.test.mjs`: stable matching, numeric validation, aggregation and ambiguity regressions

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0
+- Add update-to-update finish movement reporting with separate target-only and forecast/actual date comparisons.
+- Show activity and finish milestone shifts, added/removed codes, supporting float/remaining-duration/progress movement and CSV export.
+- Preserve unknown values, reject incompatible date bases and document the limits of observational delay review.
+- Merge external contributor qianeric-backup's UTF-8 and Windows-1252 regression tests and shared decoding helper (#10, closes #8).
+- Add delay-movement tests and browser integration coverage.
+
 ## 0.8.0
 - Add a configurable 11-check health scorecard with transparent counts, denominators, percentages and limits.
 - Distinguish incomplete, unavailable and not applicable checks from within-limit results.

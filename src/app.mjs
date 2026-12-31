@@ -6,14 +6,16 @@ import {preserveReconciliationOrphans} from './reconcile.mjs';
 import {initReconcileUI,resetReconcileUI,showReconciliation} from './reconcile-ui.mjs';
 import {preflightXER} from './preflight.mjs';
 import {scheduleScorecard} from './scorecard.mjs';
+import {analyzeDelayMovement} from './delay.mjs';
 const $=id=>document.getElementById(id);
 const state={mode:'audit',current:null,reference:null,rows:[],linkRows:[],page:0,columns:[],ready:false};
 const pageSize=100;
+const delayFields=['code','name','milestone','change','finishMovementDays','comparison','previousFinish','currentFinish','previousBasis','currentBasis','floatMovementHours','remainingMovementHours','progressMovementPP','previousStatus','currentStatus','previousFloatHours','currentFloatHours','previousRemainingHours','currentRemainingHours','previousPhysicalPct','currentPhysicalPct','note'];
 const scoreFields=['type','verdict','count','eligible','unknown','rate','limit','definition'];
 let scoreEvidence=[];
 const auditFields=['code','name','project','type','severity','detail'];
 const compareFields=['code','name','change','field','before','after','delta'];
-const headings={code:'Activity ID',name:'Activity name',project:'Project ID',type:'Finding',verdict:'Result',count:'Flagged',eligible:'Known eligible',unknown:'Unknown',rate:'Observed %',limit:'Limit %',definition:'Check definition',severity:'Severity',detail:'Details',change:'Change',field:'Field',before:'Reference',after:'Current',delta:'Difference'};
+const headings={milestone:'Activity kind',comparison:'Date comparison',previousStatus:'Previous status',currentStatus:'Current status',previousFinish:'Previous finish',currentFinish:'Current finish',previousBasis:'Previous date basis',currentBasis:'Current date basis',finishMovementDays:'Finish movement (calendar days)',previousFloatHours:'Previous float (h)',currentFloatHours:'Current float (h)',floatMovementHours:'Float movement (h)',previousRemainingHours:'Previous remaining (h)',currentRemainingHours:'Current remaining (h)',remainingMovementHours:'Remaining movement (h)',previousPhysicalPct:'Previous physical %',currentPhysicalPct:'Current physical %',progressMovementPP:'Physical progress movement (pp)',note:'Interpretation',code:'Activity ID',name:'Activity name',project:'Project ID',type:'Finding',verdict:'Result',count:'Flagged',eligible:'Known eligible',unknown:'Unknown',rate:'Observed %',limit:'Limit %',definition:'Check definition',severity:'Severity',detail:'Details',change:'Change',field:'Field',before:'Reference',after:'Current',delta:'Difference'};
 function node(tag,value,klass){const el=document.createElement(tag);el.textContent=String(value??'');if(klass)el.className=klass;return el;}
 function status(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error);}
 function clearResults(){
@@ -48,11 +50,11 @@ $('clearReference').onclick=()=>{
 };
 function mode(next){
   state.mode=next;
-  const isAudit=next==='audit', isPerformance=next==='performance', isTimeline=next==='timeline', isResource=next==='resources', isReconcile=next==='reconcile', isPreflight=next==='preflight', isScore=next==='scorecard';
+  const isAudit=next==='audit', isPerformance=next==='performance', isTimeline=next==='timeline', isResource=next==='resources', isReconcile=next==='reconcile', isPreflight=next==='preflight', isScore=next==='scorecard', isDelay=next==='delay';
   $('scheduleInputs').hidden=isPerformance;$('performancePanel').hidden=!isPerformance;$('demo').hidden=isPerformance;
-  $('pageTitle').textContent=isPerformance?'Cost & earned value':isTimeline?'Timeline & logic':isResource?'Resource analysis':isReconcile?'Update reconciliation':isPreflight?'XER preflight':isScore?'Health scorecard':'Schedule review';
-  $('pageDescription').textContent=isPerformance?'Analyze monthly cost performance, earned value and cash outflow.':isTimeline?'Review date variance, remaining network logic and duration risk.':isResource?'Summarize Primavera XER resource assignments without mixing units.':isReconcile?'Compare actual, planned and remaining quantities and costs per activity and resource.':isPreflight?'Inspect the entire export for structural, WBS, assignment and date integrity issues.':isScore?'Evaluate configurable schedule-quality thresholds with transparent denominators and coverage.':'Review Primavera P6 XER exports and compare schedule updates.';
-  for(const [id,active] of [['performanceTab',isPerformance],['timelineTab',isTimeline],['resourcesTab',isResource],['reconcileTab',isReconcile],['preflightTab',isPreflight],['scorecardTab',isScore]]){$(id).classList.toggle('active',active);$(id).setAttribute('aria-selected',String(active));}
+  $('pageTitle').textContent=isPerformance?'Cost & earned value':isTimeline?'Timeline & logic':isResource?'Resource analysis':isReconcile?'Update reconciliation':isPreflight?'XER preflight':isScore?'Health scorecard':isDelay?'Delay movement':'Schedule review';
+  $('pageDescription').textContent=isPerformance?'Analyze monthly cost performance, earned value and cash outflow.':isTimeline?'Review date variance, remaining network logic and duration risk.':isResource?'Summarize Primavera XER resource assignments without mixing units.':isReconcile?'Compare actual, planned and remaining quantities and costs per activity and resource.':isPreflight?'Inspect the entire export for structural, WBS, assignment and date integrity issues.':isScore?'Evaluate configurable schedule-quality thresholds with transparent denominators and coverage.':isDelay?'Compare previous and current update finish movements, float, remaining duration and progress.':'Review Primavera P6 XER exports and compare schedule updates.';
+  for(const [id,active] of [['performanceTab',isPerformance],['timelineTab',isTimeline],['resourcesTab',isResource],['reconcileTab',isReconcile],['preflightTab',isPreflight],['scorecardTab',isScore],['delayTab',isDelay]]){$(id).classList.toggle('active',active);$(id).setAttribute('aria-selected',String(active));}
   $('auditTab').classList.toggle('active',isAudit);$('compareTab').classList.toggle('active',next==='compare');
   $('auditTab').setAttribute('aria-selected',String(isAudit));$('compareTab').setAttribute('aria-selected',String(next==='compare'));
   $('currentSelectWrap').hidden=isPreflight||$('currentProject').options.length<=1;$('referenceWrap').hidden=isAudit||isPreflight||isScore;$('referenceSelectWrap').hidden=isAudit||isPreflight||isScore||$('referenceProject').options.length<=1;$('thresholds').hidden=!(isAudit||isScore);$('scoreThresholds').hidden=!isScore;
@@ -60,7 +62,7 @@ function mode(next){
 }
 $('auditTab').onclick=()=>mode('audit');$('compareTab').onclick=()=>mode('compare');$('performanceTab').onclick=()=>mode('performance');
 $('timelineTab').onclick=()=>mode('timeline');$('resourcesTab').onclick=()=>mode('resources');
-$('reconcileTab').onclick=()=>mode('reconcile');$('preflightTab').onclick=()=>mode('preflight');$('scorecardTab').onclick=()=>mode('scorecard');
+$('reconcileTab').onclick=()=>mode('reconcile');$('preflightTab').onclick=()=>mode('preflight');$('scorecardTab').onclick=()=>mode('scorecard');$('delayTab').onclick=()=>mode('delay');
 initPerformanceUI();initAdvancedUI();initReconcileUI();
 $('demo').onclick=()=>{
   $('currentFile').value='';$('referenceFile').value='';
@@ -88,7 +90,13 @@ function run(){
     const fmt=n=>n===null?'N/A':n;
     const pct=n=>n===null?'N/A':n.toFixed(1)+'%';
     const money=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:2,minimumFractionDigits:2}).format(n);
-    if(state.mode==='scorecard'){
+    if(state.mode==='delay'){
+      if(!state.reference)throw new Error('Select both previous and current XER updates.');
+      const reference=selectProject(state.reference,$('referenceProject').value),r=analyzeDelayMovement(reference,current),s=r.summary;
+      state.rows=r.rows;state.columns=delayFields;
+      metrics([['Matched activities',s.matched],['Forecast/actual slip',s.forecastSlipped],['Forecast/actual recovery',s.forecastRecovered],['Target-only slip',s.targetSlipped],['Target-only recovery',s.targetRecovered],['No movement',s.noMovement],['Not comparable',s.notComparable],['Added',s.added],['Removed',s.removed],['Finish milestones (union)',s.finishMilestones]]);
+      $('tableTitle').textContent='Update-to-update finish movement';$('notes').textContent='Positive calendar days = later finish, negative = earlier. Target-only movement is separated from forecast/actual movement. Completion milestones are shown individually; activity movements must not be summed to estimate project delay. This report does not establish causation, contractual entitlement or P6 calendar-based delay.';$('linksPanel').hidden=true;
+    }else if(state.mode==='scorecard'){
       const inputs={hours:'hours',floatDays:'float',durationDays:'duration',open:'scoreOpen',highFloat:'scoreFloat',long:'scoreLong',positiveLag:'scoreLag',nonFS:'scoreNonFS'};
       const r=scheduleScorecard(current,Object.fromEntries(Object.entries(inputs).map(([k,id])=>[k,$(id).value])));
       state.rows=r.rows;state.columns=scoreFields;scoreEvidence=r.evidence;const s=r.summary;
@@ -150,7 +158,7 @@ function render(){
     const tr=node('tr','');
     for(const c of state.columns){
       const td=node('td','');
-      if(c==='verdict')td.append(node('span',r[c],'pill '+(r[c]==='Within limit'?'info':r[c]==='Exceeds'?'error':'warning')));else if(c==='severity'||c==='change')td.append(node('span',r[c],'pill '+r[c]));else td.textContent=String(r[c]??(state.mode==='scorecard'?'N/A':''));
+      if(c==='verdict')td.append(node('span',r[c],'pill '+(r[c]==='Within limit'?'info':r[c]==='Exceeds'?'error':'warning')));else if(c==='severity'||c==='change')td.append(node('span',r[c],'pill '+r[c]));else td.textContent=String(r[c]??(['scorecard','delay'].includes(state.mode)?'N/A':''));
       tr.append(td);
     }
     body.append(tr);
@@ -166,7 +174,7 @@ function download(rows,columns,filename){
 $('run').onclick=run;
 $('search').oninput=$('filter').onchange=()=>{state.page=0;render();};
 $('prev').onclick=()=>{state.page--;render();};$('next').onclick=()=>{state.page++;render();};
-$('export').onclick=()=>download(state.rows,state.columns,state.mode==='scorecard'?'health-scorecard.csv':state.mode==='preflight'?'xer-preflight.csv':state.mode==='audit'?'schedule-health.csv':'schedule-comparison.csv');
+$('export').onclick=()=>download(state.rows,state.columns,state.mode==='delay'?'delay-movement.csv':state.mode==='scorecard'?'health-scorecard.csv':state.mode==='preflight'?'xer-preflight.csv':state.mode==='audit'?'schedule-health.csv':'schedule-comparison.csv');
 $('exportLinks').onclick=()=>download(state.linkRows,['predecessor','successor','type','issue'],'relationship-findings.csv');
 
 $('scoreEvidenceExport').onclick=()=>download(scoreEvidence,['type','code','name','project','finding'],'scorecard-flagged-unknown.csv');
